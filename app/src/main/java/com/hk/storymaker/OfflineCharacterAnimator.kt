@@ -47,12 +47,26 @@ internal object OfflineCharacterAnimator {
             for (pose in 0 until POSE_COUNT) {
                 val frame = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(frame)
-                // Gentle alternating camera drift gives each scene a little life.
-                val zoom = 1.035f + (pose % 4) * 0.004f
+                // Give successive scenes different gentle camera moves:
+                // push-in, pull-out, pan-right, and pan-left. This adds shot variety
+                // without cropping beyond the background's cover-scaled bounds.
+                val shotType = sceneIndex % 4
+                val progress = pose / (POSE_COUNT - 1f)
+                val zoom = when (shotType) {
+                    0 -> 1.025f + progress * 0.035f
+                    1 -> 1.060f - progress * 0.035f
+                    else -> 1.045f
+                }
                 val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height) * zoom
                 val dw = source.width * scale
                 val dh = source.height * scale
-                val drift = (pose - 3.5f) * 3.2f
+                val panAmount = (pose - 3.5f) * 5.5f
+                val drift = when (shotType) {
+                    0 -> panAmount * 0.35f
+                    1 -> -panAmount * 0.35f
+                    2 -> (progress - 0.5f) * 34f
+                    else -> (0.5f - progress) * 34f
+                }
                 val left = (WIDTH - dw) / 2f - drift
                 val top = (HEIGHT - dh) / 2f
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
