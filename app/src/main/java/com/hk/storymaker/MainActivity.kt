@@ -1026,6 +1026,13 @@ fun StoryMakerScreen() {
                 Button(onClick = { exportStory() }, modifier = Modifier.fillMaxWidth(), enabled = !exporting) {
                     Text(if (exporting) "Exporting..." else "Create one MP4 video")
                 }
+                if (exporting) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(
+                        "Export chal raha hai. App ko band na karein; scene aur voice processing poori hone dein.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "Voiceover phone ke installed Android TTS se locally banta hai. Image na dene par app story ke lafzon se scene-wise illustrated backgrounds khud banata hai aur har scene ko uske voiceover duration ke saath dikhata hai. Ye free offline 2D illustration + motion hai; cinematic AI 3D video nahi.",
