@@ -25,6 +25,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import android.content.Context
+import java.security.MessageDigest
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -63,7 +66,99 @@ private class FixedSceneCaptionOverlay(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { StoryMakerScreen() }
+        setContent { PinGate { StoryMakerScreen() } }
+    }
+}
+
+@Composable
+private fun PinGate(content: @Composable () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("hk_private_lock", Context.MODE_PRIVATE) }
+    var savedHash by remember { mutableStateOf(prefs.getString("pin_hash", null)) }
+    var firstPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
+    var enteredPin by remember { mutableStateOf("") }
+    var unlocked by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Apna 4-digit PIN set karein.") }
+
+    fun digest(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    if (unlocked) {
+        content()
+    } else {
+        MaterialTheme {
+            Column(
+                Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("H.K PRIVATE LOCK", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    if (savedHash == null) "Pehli baar app khol rahe hain. Apna 4-digit PIN banayein."
+                    else "App kholne ke liye apna PIN daalein.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(16.dp))
+                if (savedHash == null) {
+                    OutlinedTextField(
+                        value = firstPin,
+                        onValueChange = { firstPin = it.filter(Char::isDigit).take(4) },
+                        label = { Text("Naya 4-digit PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmPin,
+                        onValueChange = { confirmPin = it.filter(Char::isDigit).take(4) },
+                        label = { Text("PIN dobara daalein") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (firstPin.length != 4) message = "PIN bilkul 4 digits ka hona chahiye."
+                            else if (firstPin != confirmPin) message = "Dono PIN match nahi hue."
+                            else {
+                                val hash = digest(firstPin)
+                                prefs.edit().putString("pin_hash", hash).apply()
+                                savedHash = hash
+                                unlocked = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = firstPin.length == 4 && confirmPin.length == 4
+                    ) { Text("Set PIN & open app") }
+                } else {
+                    OutlinedTextField(
+                        value = enteredPin,
+                        onValueChange = { enteredPin = it.filter(Char::isDigit).take(4) },
+                        label = { Text("4-digit PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (digest(enteredPin) == savedHash) {
+                                unlocked = true
+                            } else {
+                                enteredPin = ""
+                                message = "PIN galat hai. Dobara koshish karein."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = enteredPin.length == 4
+                    ) { Text("Unlock app") }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(message, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "PIN isi phone par save hota hai; GitHub source mein PIN nahi rakha jata.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
     }
 }
 
