@@ -599,24 +599,38 @@ fun StoryMakerScreen() {
                 status = "Narration duration check nahi ho saki: ${e.message}"
                 return@launch
             }
-            val videoItems = chosen.mapIndexed { index, scene ->
-                // Keep each still image visible for exactly its matching TTS audio duration.
-                val mediaItem = MediaItem.Builder()
-                    .setUri(scene.image!!)
-                    .setImageDurationMs(narrationDurationsMs[index])
-                    .build()
-                val sceneEffects = if (captionsEnabled) {
-                    Effects(
-                        emptyList(),
-                        listOf(OverlayEffect(listOf(FixedSceneCaptionOverlay(scene.text))))
+            status = "Offline 2D character motion frames bana raha hai..."
+            val animationDir = File(context.cacheDir, "hk_animation_${System.currentTimeMillis()}")
+            val videoItems = mutableListOf<EditedMediaItem>()
+            chosen.forEachIndexed { index, scene ->
+                val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
+                    context, scene.image!!, animationDir, index
+                )
+                var remainingMs = narrationDurationsMs[index]
+                var frameIndex = 0
+                while (remainingMs > 0) {
+                    val frameDurationMs = minOf(500L, remainingMs)
+                    val mediaItem = MediaItem.Builder()
+                        .setUri(poseFrames[frameIndex % poseFrames.size])
+                        .setImageDurationMs(frameDurationMs)
+                        .build()
+                    val sceneEffects = if (captionsEnabled) {
+                        Effects(
+                            emptyList(),
+                            listOf(OverlayEffect(listOf(FixedSceneCaptionOverlay(scene.text))))
+                        )
+                    } else {
+                        Effects(emptyList(), emptyList())
+                    }
+                    videoItems.add(
+                        EditedMediaItem.Builder(mediaItem)
+                            .setFrameRate(30)
+                            .setEffects(sceneEffects)
+                            .build()
                     )
-                } else {
-                    Effects(emptyList(), emptyList())
+                    remainingMs -= frameDurationMs
+                    frameIndex += 1
                 }
-                EditedMediaItem.Builder(mediaItem)
-                    .setFrameRate(30)
-                    .setEffects(sceneEffects)
-                    .build()
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
@@ -660,6 +674,7 @@ fun StoryMakerScreen() {
                             pendingUri = null
                             output.delete()
                             narrationDir.deleteRecursively()
+                            animationDir.deleteRecursively()
                             exporting = false
                             status = "MP4 ready! Voiceover aur selected music ke saath Gallery > Movies > HK Story Maker mein save ho gayi."
                         } catch (e: Exception) {
@@ -668,6 +683,7 @@ fun StoryMakerScreen() {
                             exporting = false
                             status = "Video bana, lekin Gallery save error: ${e.message}"
                             narrationDir.deleteRecursively()
+                            animationDir.deleteRecursively()
                         }
                     }
 
@@ -676,6 +692,7 @@ fun StoryMakerScreen() {
                         status = "Export error: ${exportException.message ?: "unknown error"}"
                         output.delete()
                         narrationDir.deleteRecursively()
+                        animationDir.deleteRecursively()
                     }
                 })
                 .build()
@@ -686,6 +703,7 @@ fun StoryMakerScreen() {
                 status = "Export start nahi hua: ${e.message}"
                 output.delete()
                 narrationDir.deleteRecursively()
+                animationDir.deleteRecursively()
             }
         }
     }
@@ -904,7 +922,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Voiceover phone ke installed Android TTS se locally banta hai aur MP4 mein scenes ke saath mix hota hai. Selected background music bhi MP4 mein loop hota hai. Actual voice gender installed TTS voices par depend karta hai. AI image generation abhi included nahi hai.",
+                    "Voiceover phone ke installed Android TTS se locally banta hai. Export mein har selected scene image ke upar offline 2D cartoon character ke moving poses sequence hote hain, saath mein captions aur optional music. Ye procedural 2D motion hai; AI-generated 3D character animation nahi.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
