@@ -94,6 +94,46 @@ fun StoryMakerScreen() {
         }
     }
 
+    fun speakFullStory() {
+        val engine = tts
+        if (engine == null || !voiceReady) {
+            status = "Phone ki Text-to-Speech service abhi ready nahi hai."
+            return
+        }
+        val storyParts = scenes.map { it.text.trim() }.filter { it.isNotBlank() }
+        if (storyParts.isEmpty()) {
+            status = "Pehle scenes mein story likho."
+            return
+        }
+        val locale = when (language) {
+            "Hindi" -> Locale("hi", "IN")
+            "Urdu" -> Locale("ur", "PK")
+            else -> Locale.US
+        }
+        val available = engine.setLanguage(locale)
+        val matchingVoice = engine.voices?.firstOrNull { voice ->
+            val n = voice.name.lowercase(Locale.ROOT)
+            if (voice.locale.language != locale.language) return@firstOrNull false
+            if (voiceGender == "Male") n.contains("male") && !n.contains("female") else if (voiceGender == "Female") n.contains("female") else false
+        }
+        if (matchingVoice != null) engine.voice = matchingVoice
+        engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)
+        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
+            status = "$language voice phone mein available nahi. TTS voice install karein."
+            return
+        }
+        engine.stop()
+        storyParts.forEachIndexed { index, part ->
+            engine.speak(
+                part,
+                if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                null,
+                "hk-full-story-$index"
+            )
+        }
+        status = "Puri story ke ${storyParts.size} scenes ek ke baad ek chal rahe hain."
+    }
+
     fun exportStory() {
         val chosen = scenes.filter { it.text.isNotBlank() }
         if (chosen.isEmpty()) { status = "Pehle story scenes likho."; return }
@@ -240,10 +280,7 @@ fun StoryMakerScreen() {
                     enabled = !exporting
                 ) { Text("+ Add scene") }
                 Button(
-                    onClick = {
-                        val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("\n")
-                        if (script.isBlank()) status = "Pehle scenes mein story likho." else speak(script)
-                    },
+                    onClick = { speakFullStory() },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = scenes.any { it.text.isNotBlank() } && !exporting
                 ) { Text("Play full story voice") }
