@@ -965,6 +965,52 @@ fun StoryMakerScreen() {
                     enabled = !exporting
                 ) { Text("Use one image for all scenes") }
                 HorizontalDivider()
+                OutlinedButton(
+                    onClick = {
+                        if (!exporting && scenes.any { it.text.isNotBlank() }) {
+                            scope.launch {
+                                exporting = true
+                                var completed = 0
+                                val snapshot = scenes
+                                for ((sceneIndex, scene) in snapshot.withIndex()) {
+                                    if (scene.text.isBlank()) continue
+                                    status = "AI image ${completed + 1} generate ho rahi hai. Free service ka wait lag sakta hai..."
+                                    val generated = withContext(Dispatchers.IO) {
+                                        try {
+                                            val visual = SceneDirectorInstruction.visualText(scene.text, directorInstruction, sceneIndex + 1)
+                                            FreeAiSceneImageGenerator.generate(context, visual, sceneIndex + 1)
+                                        } catch (error: Exception) {
+                                            status = "Scene ${sceneIndex + 1} image error: ${error.message ?: "service unavailable"}"
+                                            null
+                                        }
+                                    }
+                                    if (generated != null) {
+                                        scenes = scenes.map { if (it.id == scene.id) it.copy(image = generated) else it }
+                                        completed++
+                                    } else {
+                                        break
+                                    }
+                                    if (completed < snapshot.count { it.text.isNotBlank() }) {
+                                        status = "Scene ${sceneIndex + 1} ready. Free server cooldown ke liye 45 sec wait..."
+                                        delay(45_000L)
+                                    }
+                                }
+                                exporting = false
+                                if (completed == snapshot.count { it.text.isNotBlank() }) {
+                                    status = "Sabhi ${completed} scene images ready hain."
+                                } else if (completed > 0) {
+                                    status = "${completed} scene images ready. Baaki ke liye free service dobara try karein."
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting && scenes.any { it.text.isNotBlank() }
+                ) { Text("Generate AI images for all scenes (free)") }
+                Text(
+                    "Free server par scene images ek-ek karke banti hain; har image ke baad cooldown ho sakta hai. App khula rakhein.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Text("Scenes (${scenes.size})", style = MaterialTheme.typography.titleLarge)
                 scenes.forEachIndexed { index, scene ->
                     Card(Modifier.fillMaxWidth()) {
