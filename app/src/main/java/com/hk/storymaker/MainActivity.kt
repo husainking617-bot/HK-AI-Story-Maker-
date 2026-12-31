@@ -1066,6 +1066,12 @@ fun StoryMakerScreen() {
                                 var failedScene = 0
                                 for ((sceneIndex, scene) in snapshot.withIndex()) {
                                     if (scene.text.isBlank()) continue
+                                    val existingVideo = scene.video?.path?.let(::File)
+                                    if (existingVideo != null && existingVideo.isFile && existingVideo.length() >= 4096L) {
+                                        completed++
+                                        status = "Scene ${sceneIndex + 1} ka pehle se bana AI video safe hai; reuse kar raha hoon. ${completed} ready."
+                                        continue
+                                    }
                                     status = "Wan 2.2 AI video: Scene ${sceneIndex + 1} generate ho raha hai. Free GPU queue mein wait ho sakta hai..."
                                     val result = withContext(Dispatchers.IO) {
                                         try {
