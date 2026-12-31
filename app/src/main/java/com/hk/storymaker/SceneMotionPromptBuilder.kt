@@ -5,7 +5,7 @@ package com.hk.storymaker
  * This is deterministic prompt preparation; it does not itself generate video.
  */
 internal object SceneMotionPromptBuilder {
-    fun build(sceneText: String, sceneIndex: Int): String {
+    fun build(sceneText: String, sceneIndex: Int, directorInstruction: String = ""): String {
         val source = sceneText.trim().take(1200)
         val action = when {
             CharacterActionClassifier.isRunning(source) ->
@@ -54,6 +54,11 @@ internal object SceneMotionPromptBuilder {
             append("Preserve the exact identity, face, clothing, body proportions, objects, composition, and art style from the input image. ")
             append("Keep the scene coherent and physically plausible. Animate only what is described; do not add people, objects, text, subtitles, logos, cuts, or scene changes. ")
             append("Maintain stable anatomy, consistent lighting, smooth motion, and a clean 16:9 composition. ")
+            val directorNote = directorInstruction.trim().take(500)
+            if (directorNote.isNotBlank()) {
+                append("Director visual instruction: ").append(directorNote).append(". ")
+                append("Apply this instruction to the environment, lighting, weather, and shot mood while keeping the narrated action unchanged. ")
+            }
             append("Scene narration for context: ").append(source)
         }
     }
