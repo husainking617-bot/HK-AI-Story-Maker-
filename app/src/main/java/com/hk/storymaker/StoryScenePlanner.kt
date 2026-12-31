@@ -77,12 +77,15 @@ internal object StoryScenePlanner {
 
     private val SCENE_TRANSITION_CUES = listOf(
         "meanwhile", "later that day", "later that night", "the next morning",
-        "the following morning", "a few moments later", "after a while",
-        "some time later", "suddenly, elsewhere",
+        "the following morning", "the next day", "a few moments later", "after a while",
+        "some time later", "at that moment", "just then", "at sunrise", "by evening",
+        "suddenly, elsewhere",
         "कुछ देर बाद", "थोड़ी देर बाद", "थोड़ी देर बाद", "उसी समय",
-        "अगली सुबह", "अगले दिन", "कुछ समय बाद", "रात होते ही",
-        "दूसरी ओर", "वहीं दूसरी तरफ", "तभी",
-        "اسی وقت", "کچھ دیر بعد", "اگلی صبح", "اگلے دن",
-        "کچھ وقت بعد", "دوسری طرف", "اسی دوران"
+        "अचानक", "फिर अगले दिन", "अगली सुबह", "अगले दिन", "सुबह होते ही",
+        "शाम होते ही", "कुछ समय बाद", "रात होते ही",
+        "दूसरी ओर", "वहीं दूसरी तरफ", "उधर", "तभी",
+        "اسی وقت", "کچھ دیر بعد", "اچانک", "پھر اگلے دن", "اگلی صبح",
+        "اگلے دن", "صبح ہوتے ہی", "شام ہوتے ہی", "کچھ وقت بعد",
+        "دوسری طرف", "اسی دوران", "ادھر"
     )
 }
