@@ -8,6 +8,8 @@ import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.graphics.Color
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.text.SpannableString
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
@@ -138,6 +140,23 @@ private fun buildOfflineStory(topic: String, language: String, genre: String): L
     return expanded
 }
 
+
+private fun getAudioDurationMs(file: File): Long {
+    val extractor = MediaExtractor()
+    try {
+        extractor.setDataSource(file.absolutePath)
+        for (index in 0 until extractor.trackCount) {
+            val format = extractor.getTrackFormat(index)
+            val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+            if (mime.startsWith("audio/") && format.containsKey(MediaFormat.KEY_DURATION)) {
+                return (format.getLong(MediaFormat.KEY_DURATION) / 1000L).coerceAtLeast(1L)
+            }
+        }
+    } finally {
+        extractor.release()
+    }
+    throw IllegalStateException("Narration audio ki duration read nahi ho saki.")
+}
 
 private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: File, utteranceId: String): Boolean =
     suspendCancellableCoroutine { continuation ->
@@ -348,16 +367,20 @@ fun StoryMakerScreen() {
                 narrationFiles.add(audioFile)
             }
 
-            val totalMs = when (duration) {
-                "3 minutes" -> 180_000L
-                "5 minutes" -> 300_000L
-                else -> 120_000L
+            val narrationDurationsMs = try {
+                narrationFiles.map { file -> getAudioDurationMs(file) }
+            } catch (e: Exception) {
+                narrationFiles.forEach { it.delete() }
+                narrationDir.deleteRecursively()
+                exporting = false
+                status = "Narration duration check nahi ho saki: ${e.message}"
+                return@launch
             }
-            val eachMs = totalMs / chosen.size
-            val videoItems = chosen.map { scene ->
+            val videoItems = chosen.mapIndexed { index, scene ->
+                // Keep each still image visible for exactly its matching TTS audio duration.
                 val mediaItem = MediaItem.Builder()
                     .setUri(scene.image!!)
-                    .setImageDurationMs(eachMs)
+                    .setImageDurationMs(narrationDurationsMs[index])
                     .build()
                 val sceneEffects = if (captionsEnabled) {
                     Effects(
