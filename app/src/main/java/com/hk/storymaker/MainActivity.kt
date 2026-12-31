@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +29,9 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
 
@@ -99,6 +104,26 @@ private fun buildOfflineStory(topic: String, language: String, genre: String): L
     return hi
 }
 
+
+private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: File, utteranceId: String): Boolean =
+    suspendCancellableCoroutine { continuation ->
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String?) = Unit
+            override fun onDone(id: String?) {
+                if (id == utteranceId && continuation.isActive) continuation.resume(true)
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String?) {
+                if (id == utteranceId && continuation.isActive) continuation.resume(false)
+            }
+            override fun onError(id: String?, errorCode: Int) {
+                if (id == utteranceId && continuation.isActive) continuation.resume(false)
+            }
+        })
+        val result = engine.synthesizeToFile(text, Bundle(), file, utteranceId)
+        if (result == TextToSpeech.ERROR && continuation.isActive) continuation.resume(false)
+    }
+
 @OptIn(UnstableApi::class)
 @Composable
 fun StoryMakerScreen() {
@@ -117,6 +142,7 @@ fun StoryMakerScreen() {
     var status by remember { mutableStateOf("Apni kahani likho, scenes banao aur voice suno.") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { result -> voiceReady = result == TextToSpeech.SUCCESS }
@@ -218,72 +244,129 @@ fun StoryMakerScreen() {
             return
         }
         if (exporting) return
+        val engine = tts
+        if (engine == null || !voiceReady) {
+            status = "Phone ki Text-to-Speech service ready nahi hai. Pehle voice preview chalao."
+            return
+        }
         exporting = true
-        status = "Ek hi MP4 video export ho raha hai. App ko band na karein."
-        val totalMs = when (duration) {
-            "3 minutes" -> 180_000L
-            "5 minutes" -> 300_000L
-            else -> 120_000L
-        }
-        val eachMs = totalMs / chosen.size
-        val items = chosen.map { scene ->
-            val mediaItem = MediaItem.Builder()
-                .setUri(scene.image!!)
-                .setImageDurationMs(eachMs)
-                .build()
-            EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
-        }
-        val sequence = EditedMediaItemSequence(items)
-        val musicUri = backgroundMusicUri
-        val composition = if (musicUri != null) {
-            val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
-            val musicSequence = EditedMediaItemSequence(listOf(musicItem), true)
-            Composition.Builder(sequence, musicSequence).build()
-        } else {
-            Composition.Builder(sequence).build()
-        }
-        val output = File(context.cacheDir, "hk_story_${System.currentTimeMillis()}.mp4")
-        val transformer = Transformer.Builder(context)
-            .setVideoMimeType(MimeTypes.VIDEO_H264)
-            .addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                    try {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Video.Media.DISPLAY_NAME, "HK_Story_${System.currentTimeMillis()}.mp4")
-                            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/HK Story Maker")
-                            put(MediaStore.Video.Media.IS_PENDING, 1)
-                        }
-                        val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-                            ?: throw IllegalStateException("Gallery mein file save nahi ho saki.")
-                        context.contentResolver.openOutputStream(uri)?.use { sink ->
-                            output.inputStream().use { source -> source.copyTo(sink) }
-                        } ?: throw IllegalStateException("Video file write nahi hui.")
-                        values.clear()
-                        values.put(MediaStore.Video.Media.IS_PENDING, 0)
-                        context.contentResolver.update(uri, values, null, null)
-                        output.delete()
-                        exporting = false
-                        status = "MP4 ready! Gallery > Movies > HK Story Maker mein mil jayegi. (Images slideshow; voice/music abhi export mein nahi.)"
-                    } catch (e: Exception) {
-                        exporting = false
-                        status = "Video bana, lekin Gallery save error: ${e.message}"
-                    }
-                }
+        status = "Free phone TTS se scene voiceover tayyar ho raha hai..."
+        scope.launch {
+            val locale = when (language) {
+                "Hindi" -> Locale("hi", "IN")
+                "Urdu" -> Locale("ur", "PK")
+                else -> Locale.US
+            }
+            val languageResult = engine.setLanguage(locale)
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                exporting = false
+                status = "$language voice phone mein available nahi. Phone ki TTS settings mein voice install karein."
+                return@launch
+            }
+            val matchingVoice = engine.voices?.firstOrNull { voice ->
+                val n = voice.name.lowercase(Locale.ROOT)
+                if (voice.locale.language != locale.language) false
+                else if (voiceGender == "Male") n.contains("male") && !n.contains("female")
+                else if (voiceGender == "Female") n.contains("female")
+                else false
+            }
+            if (matchingVoice != null) engine.voice = matchingVoice
+            engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f
+                else if (voiceGender == "Male") 0.82f else 1.18f)
 
-                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+            val narrationDir = File(context.cacheDir, "hk_narration_${System.currentTimeMillis()}")
+            narrationDir.mkdirs()
+            val narrationFiles = mutableListOf<File>()
+            for ((index, scene) in chosen.withIndex()) {
+                status = "Voiceover bana raha hai: scene ${index + 1}/${chosen.size}"
+                val audioFile = File(narrationDir, "scene_${index + 1}.wav")
+                val ok = try {
+                    synthesizeScene(engine, scene.text.trim(), audioFile, "hk_export_${index + 1}")
+                } catch (_: Exception) { false }
+                if (!ok || !audioFile.exists() || audioFile.length() == 0L) {
+                    narrationFiles.forEach { it.delete() }
+                    narrationDir.deleteRecursively()
                     exporting = false
-                    status = "Export error: ${exportException.message ?: "unknown error"}"
-                    output.delete()
+                    status = "Scene ${index + 1} ka voiceover nahi bana. Phone TTS voice/data check karein."
+                    return@launch
                 }
-            })
-            .build()
-        try {
-            transformer.start(composition, output.absolutePath)
-        } catch (e: Exception) {
-            exporting = false
-            status = "Export start nahi hua: ${e.message}"
-            output.delete()
+                narrationFiles.add(audioFile)
+            }
+
+            val totalMs = when (duration) {
+                "3 minutes" -> 180_000L
+                "5 minutes" -> 300_000L
+                else -> 120_000L
+            }
+            val eachMs = totalMs / chosen.size
+            val videoItems = chosen.map { scene ->
+                val mediaItem = MediaItem.Builder()
+                    .setUri(scene.image!!)
+                    .setImageDurationMs(eachMs)
+                    .build()
+                EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
+            }
+            val videoSequence = EditedMediaItemSequence(videoItems)
+            val narrationItems = narrationFiles.map { file ->
+                EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file))).build()
+            }
+            val narrationSequence = EditedMediaItemSequence(narrationItems)
+            val musicUri = backgroundMusicUri
+            val composition = if (musicUri != null) {
+                val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
+                val musicSequence = EditedMediaItemSequence(listOf(musicItem), true)
+                Composition.Builder(videoSequence, narrationSequence, musicSequence).build()
+            } else {
+                Composition.Builder(videoSequence, narrationSequence).build()
+            }
+            val output = File(context.cacheDir, "hk_story_${System.currentTimeMillis()}.mp4")
+            val transformer = Transformer.Builder(context)
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        try {
+                            val values = ContentValues().apply {
+                                put(MediaStore.Video.Media.DISPLAY_NAME, "HK_Story_${System.currentTimeMillis()}.mp4")
+                                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/HK Story Maker")
+                                put(MediaStore.Video.Media.IS_PENDING, 1)
+                            }
+                            val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                                ?: throw IllegalStateException("Gallery mein file save nahi ho saki.")
+                            context.contentResolver.openOutputStream(uri)?.use { sink ->
+                                output.inputStream().use { source -> source.copyTo(sink) }
+                            } ?: throw IllegalStateException("Video file write nahi hui.")
+                            values.clear()
+                            values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                            context.contentResolver.update(uri, values, null, null)
+                            output.delete()
+                            narrationDir.deleteRecursively()
+                            exporting = false
+                            status = "MP4 ready! Voiceover aur selected music ke saath Gallery > Movies > HK Story Maker mein save ho gayi."
+                        } catch (e: Exception) {
+                            exporting = false
+                            status = "Video bana, lekin Gallery save error: ${e.message}"
+                            narrationDir.deleteRecursively()
+                        }
+                    }
+
+                    override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                        exporting = false
+                        status = "Export error: ${exportException.message ?: "unknown error"}"
+                        output.delete()
+                        narrationDir.deleteRecursively()
+                    }
+                })
+                .build()
+            try {
+                transformer.start(composition, output.absolutePath)
+            } catch (e: Exception) {
+                exporting = false
+                status = "Export start nahi hua: ${e.message}"
+                output.delete()
+                narrationDir.deleteRecursively()
+            }
         }
     }
 
@@ -420,7 +503,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Voice preview: selected Male/Female tone (actual gender voice depends on installed Android TTS voices). Auto split story into scenes. Optional background audio is looped in exported MP4. AI image generation and narration embedded in exported MP4 are not included yet.",
+                    "Voiceover phone ke installed Android TTS se locally banta hai aur MP4 mein scenes ke saath mix hota hai. Selected background music bhi MP4 mein loop hota hai. Actual voice gender installed TTS voices par depend karta hai. AI image generation abhi included nahi hai.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
