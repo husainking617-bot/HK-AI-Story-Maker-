@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
 }
 
 
-private fun buildOfflineStory(topic: String, language: String, genre: String): List<String> {
+private fun buildOfflineStory(topic: String, language: String, genre: String, duration: String): List<String> {
     val subject = topic.trim().ifBlank {
         when (language) {
             "English" -> "a person with a big dream"
@@ -238,7 +238,32 @@ private fun buildOfflineStory(topic: String, language: String, genre: String): L
             "Aakhir mein usne apni seekh doosron ke saath baanti taake woh bhi behtar faisle kar saken."
         )
     }
-    return baseScenes.mapIndexed { index, line -> "$line ${details[index]}" }
+    val targetMinutes = when (duration) {
+        "5 minutes" -> 5
+        "3 minutes" -> 3
+        else -> 2
+    }
+    val expansionBanks = when (language) {
+        "English" -> listOf(
+            listOf("The hero listened carefully, compared the choices, and understood what each person truly needed.", "A small setback became a useful lesson and revealed what still needed to improve.", "Instead of expecting an easy answer, the hero asked questions and checked every important detail.", "The people nearby noticed the change and offered practical help.", "Progress was not immediate, but a steady routine made the difficult task feel possible.", "The hero remembered the original purpose and stayed focused during uncertainty.", "Each new challenge required patience, clear communication, and a willingness to learn.", "By sharing responsibility, the group discovered strengths no one had noticed before."),
+            listOf("There were moments of doubt, yet the hero reviewed the plan and chose one useful action at a time.", "A conversation with a trusted person brought a fresh point of view and helped avoid a rushed decision.", "The next attempt was more thoughtful because earlier mistakes had become valuable experience.", "Even when the result seemed far away, the hero kept promises and treated others with respect.", "The situation changed as people worked together, shared what they knew, and stayed calm.", "The hero learned to separate facts from rumours and make decisions based on what was known.", "Small improvements added up, and the team became more confident with every completed step.", "The journey showed that real progress includes helping others, not only reaching a personal goal."),
+            listOf("When another difficulty appeared, the hero did not panic and first made sure everyone was safe.", "A clear plan gave each person a role, so the work could continue without confusion.", "The hero accepted helpful advice, corrected weak parts, and tried again with renewed confidence.", "What once looked impossible became manageable after the problem was divided into smaller tasks.", "The people involved began trusting one another because actions matched the promises they had made.", "The experience reminded everyone that courage also means admitting mistakes and asking for help.", "At every stage, the hero considered the effect of each choice on the people around them.", "The final outcome mattered, but honesty, patience, and teamwork mattered just as much.")
+        )
+        "Urdu" -> listOf(
+            listOf("اس نے ہر بات غور سے سنی، مختلف راستوں کا جائزہ لیا اور لوگوں کی ضرورت کو سمجھنے کی کوشش کی۔", "ایک چھوٹی ناکامی بھی سبق بن گئی، کیونکہ اس سے بہتری کی ضرورت واضح ہو گئی۔", "اس نے آسان جواب تلاش کرنے کے بجائے سوال کیے اور ہر اہم بات کی تحقیق کی۔", "قریب رہنے والے لوگوں نے اس کی تبدیلی محسوس کی اور عملی مدد کی پیشکش کی۔", "کامیابی فوراً نہیں ملی، لیکن مستقل مزاجی نے مشکل کام کو ممکن بنا دیا۔", "اس نے اپنے اصل مقصد کو یاد رکھا اور مشکل وقت میں اپنی توجہ قائم رکھی۔", "ہر نئے امتحان میں صبر، اچھی گفتگو اور سیکھنے کا جذبہ ضروری تھا۔", "ذمہ داریاں بانٹنے سے سب کو اپنی صلاحیتوں کا پتا چلا۔"),
+            listOf("کبھی کبھی دل میں شک پیدا ہوا، مگر اس نے منصوبے پر نظر ڈالی اور ایک ایک قدم اٹھایا۔", "ایک مخلص شخص سے گفتگو نے نیا زاویہ دیا اور جلد بازی سے بچا لیا۔", "پچھلی غلطیوں سے سبق ملنے کے بعد اس کی اگلی کوشش بہتر تھی۔", "نتیجہ دور نظر آنے کے باوجود اس نے اپنا وعدہ پورا کیا اور دوسروں کی عزت کی۔", "لوگوں نے مل کر کام کیا، اپنی معلومات بانٹیں اور مشکل وقت میں سکون قائم رکھا۔", "اس نے افواہوں اور حقیقت میں فرق کرنا سیکھا اور معلوم باتوں کی بنیاد پر فیصلہ کیا۔", "چھوٹی بہتریوں نے مل کر سب کے اعتماد میں اضافہ کر دیا۔", "اس سفر نے سکھایا کہ حقیقی کامیابی میں دوسروں کی مدد بھی شامل ہوتی ہے۔"),
+            listOf("جب ایک اور مشکل سامنے آئی تو اس نے گھبرانے کے بجائے سب کی حفاظت کو پہلی ترجیح دی۔", "واضح منصوبے کے مطابق ہر شخص کو ذمہ داری ملی اور کام بغیر الجھن کے جاری رہا۔", "اس نے اچھی نصیحت قبول کی، کمزور پہلو درست کیے اور نئے حوصلے سے دوبارہ کوشش کی۔", "جو مسئلہ ناممکن لگتا تھا، اسے چھوٹے حصوں میں تقسیم کر کے حل کرنا آسان ہو گیا۔", "لوگوں کا اعتماد بڑھا کیونکہ ان کے عمل ان کے وعدوں کے مطابق تھے۔", "اس تجربے نے بتایا کہ بہادری کا مطلب اپنی غلطی ماننا اور مدد طلب کرنا بھی ہے۔", "ہر مرحلے پر اس نے سوچا کہ اس کے فیصلوں سے دوسروں پر کیا اثر پڑے گا۔", "منزل اہم تھی، مگر راستے میں سچائی، صبر اور تعاون بھی اتنے ہی اہم ثابت ہوئے۔")
+        )
+        else -> listOf(
+            listOf("Usne sabki baat dhyan se suni, alag raaston ko samjha aur dekha ke kis ko kis cheez ki zaroorat hai.", "Ek chhoti nakaami bhi sabaq ban gayi, kyunki usse pata chala ke kahan behtari laani hai.", "Aasaan jawab dhoondhne ke bajaye usne sawaal kiye aur zaroori baaton ki jaanch ki.", "Aas paas ke logon ne uski tabdeeli dekhi aur apni taraf se madad karne lage.", "Taraqqi foran nahi hui, lekin roz ki mehnat ne mushkil kaam ko mumkin bana diya.", "Usne apna asal maqsad yaad rakha aur pareshani mein bhi tawajjoh banaye rakhi.", "Har naye imtihan mein sabr, saaf baat aur seekhne ka jazba zaroori tha.", "Zimmedari baantne se sabko apni chhupi salahiyat samajh aayi."),
+            listOf("Kabhi kabhi uske dil mein shak aaya, lekin usne plan dekha aur ek ek karke sahi qadam uthaya.", "Ek bharosemand shakhs se baat karke use naya mashwara mila aur jaldbazi se bach gaya.", "Pichhli galtiyon se seekh kar uski agli koshish pehle se zyada behtar hui.", "Manzil door hone ke bawajood usne apna wada nibhaya aur doosron ki izzat ki.", "Logon ne milkar kaam kiya, apni maloomat baanti aur mushkil waqt mein hausla rakha.", "Usne afwah aur sach mein farq samjha aur haqeeqat par faisla karna seekha.", "Chhoti behtariyon ne milkar sabka bharosa badha diya.", "Is safar ne sikhaya ke asli kamyabi mein doosron ki madad bhi shamil hoti hai."),
+            listOf("Jab ek aur mushkil saamne aayi to woh ghabraya nahi aur sabki hifazat ko pehle rakha.", "Saaf plan ke mutabiq har shakhs ko zimmedari mili aur kaam bina uljhan ke chalta raha.", "Usne achha mashwara maana, kamzor pehlu sudhaare aur naye hausle se dobara koshish ki.", "Jo masla namumkin lagta tha, use chhote hisson mein baant kar hal karna aasaan ho gaya.", "Logon ka bharosa badha kyunki unke kaam unke waadon ke mutabiq the.", "Is tajurbe ne bataya ke bahaduri ka matlab apni galti maanna aur madad maangna bhi hai.", "Har marhale par usne socha ke uske faislon ka doosron par kya asar padega.", "Manzil zaroori thi, lekin sachchai, sabr aur mil jul kar kaam karna bhi utna hi zaroori tha.")
+        )
+    }
+    return baseScenes.mapIndexed { index, line ->
+        val extra = expansionBanks.take(targetMinutes - 2).joinToString(" ") { bank -> bank[index] }
+        "$line \${details[index]} $extra".trim()
+    }
 }
 
 private fun getAudioDurationMs(file: File): Long {
@@ -596,7 +621,7 @@ fun StoryMakerScreen() {
                 }
                 Button(
                     onClick = {
-                        val generated = buildOfflineStory(storyTopic, language, storyGenre)
+                        val generated = buildOfflineStory(storyTopic, language, storyGenre, duration)
                         scenes = generated.mapIndexed { index, line -> StoryScene(index + 1, line) }
                         nextId = generated.size + 1
                         status = "8 story scenes tayyar hain. Ab voice suno ya images lagao."
