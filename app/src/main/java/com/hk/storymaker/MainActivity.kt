@@ -1104,7 +1104,7 @@ fun StoryMakerScreen() {
                                                     SceneDirectorInstruction.visualText(scene.text, directorInstruction, index + 1),
                                                     index + 1
                                                 )
-                                                val prompt = SceneMotionPromptBuilder.build(scene.text, index)
+                                                val prompt = SceneMotionPromptBuilder.build(scene.text, index, directorInstruction)
                                                 val file = WanImageToVideoClient.generate(context, image, prompt)
                                                 Result.success(Pair(image, file))
                                             } catch (error: Exception) {
