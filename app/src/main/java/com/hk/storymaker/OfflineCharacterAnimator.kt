@@ -84,7 +84,7 @@ internal object OfflineCharacterAnimator {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val phase = pose * (Math.PI.toFloat() / 4f)
         val actionText = narration.lowercase()
-        val isSitting = listOf("baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui", "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی").any { actionText.contains(it) }
+        val isSitting = CharacterActionClassifier.isSitting(actionText)
         val isRunning = CharacterActionClassifier.isRunning(actionText)
         val isJumping = CharacterActionClassifier.isJumping(actionText)
         val isDancing = CharacterActionClassifier.isDancing(actionText)
@@ -92,11 +92,11 @@ internal object OfflineCharacterAnimator {
         val isWalking = !isRunning && !isJumping && CharacterActionClassifier.isWalking(actionText)
         val isWaving = CharacterActionClassifier.isWaving(actionText)
         val isTalking = CharacterActionClassifier.isTalking(actionText)
-        val isLooking = listOf("dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar", "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا").any { actionText.contains(it) }
-        val isHappy = listOf("khush", "muskur", "hansa", "hansi", "happy", "smiled", "smiling", "laughed", "خوش", "مسکر", "ہنسا", "हँस", "मुस्कुर").any { actionText.contains(it) }
-        val isSad = listOf("udaas", "roya", "royi", "rote", "sad", "crying", "cried", "wept", "غمگین", "رویا", "اداس", "उदास", "रोया", "रोई").any { actionText.contains(it) }
-        val isAngry = listOf("gussa", "naraz", "chillaya", "angry", "furious", "shouted", "غصہ", "ناراض", "چیخ", "गुस्सा", "नाराज़", "चिल्ला").any { actionText.contains(it) }
-        val isSurprised = listOf("hairan", "chonk", "surprised", "astonished", "shocked", "حیران", "چونک", "हैरान", "चौंक").any { actionText.contains(it) }
+        val isLooking = CharacterActionClassifier.isLooking(actionText)
+        val isHappy = CharacterActionClassifier.isHappy(actionText)
+        val isSad = CharacterActionClassifier.isSad(actionText)
+        val isAngry = CharacterActionClassifier.isAngry(actionText)
+        val isSurprised = CharacterActionClassifier.isSurprised(actionText)
         val bounce = when {
             isSitting -> sin(phase) * 2f
             isJumping -> kotlin.math.abs(sin(phase)) * 42f
