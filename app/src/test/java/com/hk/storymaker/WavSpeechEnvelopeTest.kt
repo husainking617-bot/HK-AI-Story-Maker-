@@ -9,7 +9,7 @@ import org.junit.Test
 class WavSpeechEnvelopeTest {
     @Test
     fun silenceProducesClosedMouthEnvelope() {
-        val wav = createPcmWav(shortArrayOf(*ShortArray(1600)), sampleRate = 8000)
+        val wav = createPcmWav(ShortArray(1600), sampleRate = 8000)
         try {
             val levels = WavSpeechEnvelope.read(wav, frameDurationMs = 100)
             assertEquals(2, levels.size)
@@ -38,7 +38,7 @@ class WavSpeechEnvelopeTest {
 
     @Test
     fun stereoSamplesAreMixedToMono() {
-        val wav = createPcmWav(shortArrayOf(10000, -10000, 10000, -10000), channels = 2, sampleRate = 10)
+        val wav = createPcmWav(shortArrayOf(10000, -10000, 10000, -10000), channels = 2, sampleRate = 20)
         try {
             val levels = WavSpeechEnvelope.read(wav, frameDurationMs = 100)
             assertEquals(1, levels.size)
