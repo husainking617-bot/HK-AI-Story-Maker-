@@ -241,9 +241,7 @@ fun StoryMakerScreen() {
                 ) { Text("+ Add scene") }
                 Button(
                     onClick = {
-                        val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("
-
-")
+                        val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("\n")
                         if (script.isBlank()) status = "Pehle scenes mein story likho." else speak(script)
                     },
                     modifier = Modifier.fillMaxWidth(),
