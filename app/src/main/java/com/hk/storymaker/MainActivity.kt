@@ -457,6 +457,7 @@ fun StoryMakerScreen() {
                         FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
                     }
                 }
+                Text("Note: Ye style sirf preference hai. App abhi AI images generate nahi karti; apni photos/images attach karein.", style = MaterialTheme.typography.bodySmall)
                 Text("Voice", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Male", "Female", "Default").forEach { item ->
