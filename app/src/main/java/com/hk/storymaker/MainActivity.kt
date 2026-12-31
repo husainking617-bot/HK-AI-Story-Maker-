@@ -489,7 +489,6 @@ fun StoryMakerScreen() {
                             status = "Background music remove kar diya."
                         }, enabled = !exporting) { Text("Remove") }
                     }
-                }
                 Text(
                     if (backgroundMusicUri == null) "Optional: phone se MP3/audio choose karo. Bina music ke bhi video export hoga."
                     else "Music selected: export ke dauran video ke saath loop hoga.",
