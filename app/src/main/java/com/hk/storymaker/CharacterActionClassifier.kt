@@ -35,6 +35,11 @@ internal object CharacterActionClassifier {
         "اشارہ کیا", "انگلی", "इशारा किया", "उंगली"
     ))
 
+    fun isTyping(text: String): Boolean = matches(text, listOf(
+        "type kar", "typing", "typed", "typing on", "keyboard", "laptop par", "computer par likh", "computer pe likh",
+        "ٹائپ", "کی بورڈ", "لیپ ٹاپ پر لکھ", "टाइप कर", "कीबोर्ड", "लैपटॉप पर लिख", "कंप्यूटर पर लिख"
+    ))
+
     fun isReading(text: String): Boolean = matches(text, listOf(
         "padh raha", "padh rahi", "padhne laga", "kitaab padh", "kitab padh", "reading", "read a book", "reads", "studying",
         "پڑھ رہا", "پڑھ رہی", "کتاب پڑھ", "مطالعہ", "पढ़ रहा", "पढ़ रही", "किताब पढ़", "पढ़ने लगा"
