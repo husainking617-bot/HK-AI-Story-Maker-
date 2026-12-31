@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
@@ -20,6 +21,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -45,6 +50,8 @@ import androidx.media3.effect.TextOverlay
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -452,6 +459,8 @@ fun StoryMakerScreen() {
     var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
     var voiceReady by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
+    var previewBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var previewTitle by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Apni kahani likho, scenes banao aur voice suno.") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -942,6 +951,39 @@ fun StoryMakerScreen() {
                                 enabled = !exporting
                             )
                             Text(if (scene.image == null) "Visual: app khud scene banayega" else "Visual: tumhari selected image")
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        status = "Scene ${index + 1} ka preview bana raha hai..."
+                                        val bitmap = withContext(Dispatchers.IO) {
+                                            try {
+                                                if (scene.image != null) {
+                                                    context.contentResolver.openInputStream(scene.image)?.use {
+                                                        BitmapFactory.decodeStream(it)
+                                                    }
+                                                } else {
+                                                    val visualText = SceneDirectorInstruction.visualText(
+                                                        scene.text, directorInstruction, index + 1
+                                                    )
+                                                    val previewDir = File(context.cacheDir, "hk_scene_previews")
+                                                    val uri = AutoSceneIllustrator.render(
+                                                        context, visualText, previewDir, index
+                                                    )
+                                                    BitmapFactory.decodeFile(uri.path)
+                                                }
+                                            } catch (_: Exception) { null }
+                                        }
+                                        if (bitmap != null) {
+                                            previewBitmap = bitmap.asImageBitmap()
+                                            previewTitle = "Scene ${index + 1} preview"
+                                            status = "Scene ${index + 1} ka visual preview ready hai."
+                                        } else {
+                                            status = "Preview nahi bana. Image file ya scene text check karein."
+                                        }
+                                    }
+                                },
+                                enabled = scene.text.isNotBlank() && !exporting
+                            ) { Text("Preview scene") }
                             if (scene.image != null) {
                                 TextButton(
                                     onClick = { scenes = scenes.map { if (it.id == scene.id) it.copy(image = null) else it } },
@@ -1032,6 +1074,32 @@ fun StoryMakerScreen() {
                         "Export chal raha hai. App ko band na karein; scene aur voice processing poori hone dein.",
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+                if (previewBitmap != null) {
+                    Dialog(onDismissRequest = { previewBitmap = null }) {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(previewTitle, style = MaterialTheme.typography.titleMedium)
+                                Image(
+                                    bitmap = previewBitmap!!,
+                                    contentDescription = previewTitle,
+                                    modifier = Modifier.fillMaxWidth().height(210.dp),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Text(
+                                    "Ye scene ka static visual preview hai. Export mein character motion aur voice alag se add honge.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Button(
+                                    onClick = { previewBitmap = null },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Close preview") }
+                            }
+                        }
+                    }
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
