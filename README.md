@@ -25,3 +25,5 @@ Android app for creating a locally assembled story video with phone-based text-t
 ## Build
 
 GitHub Actions builds a debug APK on pushes to `main` or when manually started from the Actions tab. After a successful run, the artifact is named **HK-AI-Story-Maker-debug**.
+
+Build verification: story planner source is included in the current main branch.
