@@ -486,6 +486,39 @@ fun StoryMakerScreen() {
                                 OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch("image/*") }) { Text("Add image") }
                                 OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank()) { Text("Play voice") }
                             }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        if (index > 0) {
+                                            val updated = scenes.toMutableList()
+                                            val item = updated.removeAt(index)
+                                            updated.add(index - 1, item)
+                                            scenes = updated
+                                        }
+                                    },
+                                    enabled = index > 0 && !exporting
+                                ) { Text("Move up") }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (index < scenes.lastIndex) {
+                                            val updated = scenes.toMutableList()
+                                            val item = updated.removeAt(index)
+                                            updated.add(index + 1, item)
+                                            scenes = updated
+                                        }
+                                    },
+                                    enabled = index < scenes.lastIndex && !exporting
+                                ) { Text("Move down") }
+                                OutlinedButton(
+                                    onClick = {
+                                        scenes = scenes.toMutableList().also {
+                                            it.add(index + 1, scene.copy(id = nextId))
+                                        }
+                                        nextId += 1
+                                    },
+                                    enabled = !exporting
+                                ) { Text("Duplicate") }
+                            }
                             if (scenes.size > 1) {
                                 TextButton(onClick = { scenes = scenes.filterNot { it.id == scene.id } }) { Text("Remove scene") }
                             }
