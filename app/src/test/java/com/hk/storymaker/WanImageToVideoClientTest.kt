@@ -1,9 +1,34 @@
 package com.hk.storymaker
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import java.io.File
 import org.junit.Test
 
 class WanImageToVideoClientTest {
+    @Test
+    fun acceptsMp4FileWithFtypHeader() {
+        val file = File.createTempFile("wan-valid-", ".mp4")
+        try {
+            file.writeBytes(byteArrayOf(0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0))
+            assertTrue(WanImageToVideoClient.hasMp4Signature(file))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun rejectsHtmlOrInvalidDownload() {
+        val file = File.createTempFile("wan-invalid-", ".mp4")
+        try {
+            file.writeText("<html>rate limit</html>")
+            assertFalse(WanImageToVideoClient.hasMp4Signature(file))
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test
     fun findsVideoUrlInsideNestedGradioVideoObject() {
         val result = listOf(mapOf("video" to mapOf("url" to "https://cdn.example.test/generated.mp4")))
