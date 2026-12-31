@@ -191,7 +191,7 @@ internal object OfflineCharacterAnimator {
         p.color = Color.rgb(48, 35, 30)
         p.strokeWidth = 7f
         p.strokeCap = Paint.Cap.ROUND
-        val blink = pose == 3 || pose == 7
+        val blink = pose == 3
         if (blink) {
             canvas.drawLine(cx - 40f, headY + 1f, cx - 20f, headY + 1f, p)
             canvas.drawLine(cx + 20f, headY + 1f, cx + 40f, headY + 1f, p)
