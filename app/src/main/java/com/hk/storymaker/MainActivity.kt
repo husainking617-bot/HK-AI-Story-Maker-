@@ -530,7 +530,7 @@ fun StoryMakerScreen() {
                                 ) { Text("Remove image") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch("image/*") }) { Text("Add image") }
+                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch(arrayOf("image/*")) }) { Text("Add image") }
                                 OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank()) { Text("Play voice") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
