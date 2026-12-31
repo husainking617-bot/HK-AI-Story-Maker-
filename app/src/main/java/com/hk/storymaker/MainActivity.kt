@@ -78,7 +78,14 @@ fun StoryMakerScreen() {
             else -> Locale.US
         }
         val available = engine.setLanguage(locale)
-        // Android TTS engines do not expose a universal gender field. Use a named installed voice when its name identifies the requested gender; otherwise adjust pitch as a fallback.\n        val matchingVoice = engine.voices?.firstOrNull { voice ->\n            val n = voice.name.lowercase(Locale.ROOT)\n            if (voiceGender == "Male") n.contains("male") && !n.contains("female") else if (voiceGender == "Female") n.contains("female") else false\n        }\n        if (matchingVoice != null) engine.voice = matchingVoice\n        engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)\n        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
+        // Android TTS engines do not expose a universal gender field. Use a named installed voice when its name identifies the requested gender; otherwise adjust pitch as a fallback.
+        val matchingVoice = engine.voices?.firstOrNull { voice ->
+            val n = voice.name.lowercase(Locale.ROOT)
+            if (voiceGender == "Male") n.contains("male") && !n.contains("female") else if (voiceGender == "Female") n.contains("female") else false
+        }
+        if (matchingVoice != null) engine.voice = matchingVoice
+        engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)
+        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             status = "$language voice phone mein available nahi. TTS voice install karein."
         } else {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "hk-story-preview")
@@ -176,7 +183,19 @@ fun StoryMakerScreen() {
                         FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
                     }
                 }
-                Text("Voice", style = MaterialTheme.typography.titleMedium)\n                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {\n                    listOf("Male", "Female", "Default").forEach { item ->\n                        FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })\n                    }\n                }\n                Text("Target duration", style = MaterialTheme.typography.titleMedium)
+                Text("Voice", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Male", "Female", "Default").forEach { item ->
+                        FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })
+                    }
+                }
+                Text("Voice", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Male", "Female", "Default").forEach { item ->
+                        FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })
+                    }
+                }
+                Text("Target duration", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("2 minutes", "3 minutes", "5 minutes").forEach { item ->
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
@@ -207,13 +226,29 @@ fun StoryMakerScreen() {
                     }
                 }
                 OutlinedButton(
+                    onClick = {
+                        val source = scenes.firstOrNull()?.text.orEmpty().trim()
+                        val parts = source.split(Regex("(?<=[.!?।])\\s+")).map { it.trim() }.filter { it.isNotBlank() }
+                        if (parts.size < 2) status = "Auto scenes ke liye pehle Scene 1 mein 2 ya zyada jumle likho."
+                        else {
+                            scenes = parts.mapIndexed { index, part -> StoryScene(index + 1, part) }
+                            nextId = parts.size + 1
+                            status = "${parts.size} scenes automatically ban gaye. Har scene mein image add karo."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
+                ) { Text("Auto split into scenes") }
+                OutlinedButton(
                     onClick = { scenes = scenes + StoryScene(nextId, ""); nextId += 1 },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !exporting
                 ) { Text("+ Add scene") }
                 Button(
                     onClick = {
-                        val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("\n\n")
+                        val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("
+
+")
                         if (script.isBlank()) status = "Pehle scenes mein story likho." else speak(script)
                     },
                     modifier = Modifier.fillMaxWidth(),
