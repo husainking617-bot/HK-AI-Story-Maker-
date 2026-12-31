@@ -268,6 +268,19 @@ fun StoryMakerScreen() {
     fun exportStory() {
         val chosen = scenes.filter { it.text.isNotBlank() }
         if (chosen.isEmpty()) { status = "Pehle story scenes likho."; return }
+        val totalWords = chosen.sumOf { scene ->
+            scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+        }
+        val targetMinutes = when (duration) {
+            "3 minutes" -> 3
+            "5 minutes" -> 5
+            else -> 2
+        }
+        val minimumWords = kotlin.math.ceil(targetMinutes * 110.0 * voiceSpeed).toInt()
+        if (totalWords < minimumWords) {
+            status = "Story mein abhi $totalWords words hain. ${duration} ke voiceover ke liye kam se kam lagbhag $minimumWords words likho; phir MP4 export karo."
+            return
+        }
         if (chosen.any { it.image == null }) {
             status = "Ek image sabhi scenes par lagao, ya har scene mein alag image chuno."
             return
