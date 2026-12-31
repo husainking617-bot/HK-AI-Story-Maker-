@@ -132,6 +132,7 @@ fun StoryMakerScreen() {
     var storyTopic by remember { mutableStateOf("") }
     var storyGenre by remember { mutableStateOf("Motivation") }
     var voiceGender by remember { mutableStateOf("Male") }
+    var voiceSpeed by remember { mutableFloatStateOf(1.0f) }
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
@@ -187,6 +188,8 @@ fun StoryMakerScreen() {
         }
         if (matchingVoice != null) engine.voice = matchingVoice
         engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)
+        engine.setSpeechRate(voiceSpeed)
+        engine.setSpeechRate(voiceSpeed)
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             status = "$language voice phone mein available nahi. TTS voice install karein."
         } else {
@@ -273,6 +276,7 @@ fun StoryMakerScreen() {
             if (matchingVoice != null) engine.voice = matchingVoice
             engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f
                 else if (voiceGender == "Male") 0.82f else 1.18f)
+            engine.setSpeechRate(voiceSpeed)
 
             val narrationDir = File(context.cacheDir, "hk_narration_${System.currentTimeMillis()}")
             narrationDir.mkdirs()
@@ -421,6 +425,15 @@ fun StoryMakerScreen() {
                         FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })
                     }
                 }
+                Text("Voice speed: ${"%.1f".format(java.util.Locale.US, voiceSpeed)}x", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = voiceSpeed,
+                    onValueChange = { voiceSpeed = it },
+                    valueRange = 0.7f..1.5f,
+                    steps = 7,
+                    enabled = !exporting
+                )
+                Text("Slow = clear narration • Fast = short narration", style = MaterialTheme.typography.bodySmall)
                 Text("Target duration", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("2 minutes", "3 minutes", "5 minutes").forEach { item ->
@@ -463,6 +476,12 @@ fun StoryMakerScreen() {
                                 minLines = 3
                             )
                             Text(if (scene.image == null) "Image: abhi nahi lagi" else "Image attached")
+                            if (scene.image != null) {
+                                TextButton(
+                                    onClick = { scenes = scenes.map { if (it.id == scene.id) it.copy(image = null) else it } },
+                                    enabled = !exporting
+                                ) { Text("Remove image") }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch("image/*") }) { Text("Add image") }
                                 OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank()) { Text("Play voice") }
