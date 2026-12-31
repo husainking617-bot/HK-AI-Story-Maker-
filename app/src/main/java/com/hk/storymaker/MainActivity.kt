@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.VolumeAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -157,6 +158,8 @@ fun StoryMakerScreen() {
     var voiceGender by remember { mutableStateOf("Male") }
     var voiceSpeed by remember { mutableFloatStateOf(1.0f) }
     var captionsEnabled by remember { mutableStateOf(true) }
+    var narrationVolume by remember { mutableFloatStateOf(1.0f) }
+    var musicVolume by remember { mutableFloatStateOf(0.25f) }
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
@@ -345,12 +348,18 @@ fun StoryMakerScreen() {
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
-                EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file))).build()
+                val volumeProcessor = VolumeAudioProcessor().apply { setVolume(narrationVolume) }
+                EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file)))
+                    .setEffects(Effects(listOf(volumeProcessor), emptyList()))
+                    .build()
             }
             val narrationSequence = EditedMediaItemSequence(narrationItems)
             val musicUri = backgroundMusicUri
             val composition = if (musicUri != null) {
-                val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
+                val musicProcessor = VolumeAudioProcessor().apply { setVolume(musicVolume) }
+                val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
+                    .setEffects(Effects(listOf(musicProcessor), emptyList()))
+                    .build()
                 val musicSequence = EditedMediaItemSequence(listOf(musicItem), true)
                 Composition.Builder(videoSequence, narrationSequence, musicSequence).build()
             } else {
@@ -483,7 +492,21 @@ fun StoryMakerScreen() {
                     }
                     Switch(checked = captionsEnabled, onCheckedChange = { captionsEnabled = it }, enabled = !exporting)
                 }
+                Text("Narration volume: ${(narrationVolume * 100).toInt()}%", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = narrationVolume,
+                    onValueChange = { narrationVolume = it },
+                    valueRange = 0f..1f,
+                    enabled = !exporting
+                )
                 Text("Background music", style = MaterialTheme.typography.titleMedium)
+                Text("Music volume: ${(musicVolume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = musicVolume,
+                    onValueChange = { musicVolume = it },
+                    valueRange = 0f..1f,
+                    enabled = !exporting
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { musicPicker.launch("audio/*") }, enabled = !exporting) {
                         Text(if (backgroundMusicUri == null) "Choose music" else "Change music")
