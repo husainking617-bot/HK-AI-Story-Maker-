@@ -42,4 +42,22 @@ class StoryScenePlannerTest {
         assertTrue(scenes.all { it.length <= 220 })
         assertEquals(story, scenes.joinToString(" "))
     }
+
+    @Test
+    fun explicitTransitionCueStartsNewSceneInsideParagraph() {
+        assertEquals(
+            listOf("वह घर से निकला।", "कुछ देर बाद वह स्टेशन पहुँचा।", "Meanwhile, the train arrived."),
+            StoryScenePlanner.split(
+                "वह घर से निकला। कुछ देर बाद वह स्टेशन पहुँचा। Meanwhile, the train arrived."
+            )
+        )
+    }
+
+    @Test
+    fun transitionCueDoesNotSplitAtBeginningOfParagraph() {
+        assertEquals(
+            listOf("कुछ देर बाद वह लौटा।"),
+            StoryScenePlanner.split("कुछ देर बाद वह लौटा।")
+        )
+    }
 }
