@@ -43,6 +43,14 @@ class CharacterActionClassifierTest {
         assertFalse(CharacterActionClassifier.isWalking("He is dancing"))
     }
     @Test
+    fun detectsClappingInRomanHindiEnglishAndUrdu() {
+        assertTrue(CharacterActionClassifier.isClapping("Sab taaliyan baja rahe the"))
+        assertTrue(CharacterActionClassifier.isClapping("The audience was clapping"))
+        assertTrue(CharacterActionClassifier.isClapping("لوگ تالیاں بجا رہے تھے"))
+        assertFalse(CharacterActionClassifier.isClapping("The audience was sitting quietly"))
+    }
+
+    @Test
     fun detectsSittingAndLookingInThreeLanguages() {
         assertTrue(CharacterActionClassifier.isSitting("Woh kursi par baitha"))
         assertTrue(CharacterActionClassifier.isSitting("She sat down"))
