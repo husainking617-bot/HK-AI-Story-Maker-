@@ -611,11 +611,14 @@ fun StoryMakerScreen() {
             val videoItems = mutableListOf<EditedMediaItem>()
             try {
                 chosen.forEachIndexed { index, scene ->
+                    val visualSceneText = SceneDirectorInstruction.visualText(
+                        scene.text, directorInstruction, index + 1
+                    )
                     val sceneVisual = scene.image ?: AutoSceneIllustrator.render(
-                        context, scene.text, animationDir, index
+                        context, visualSceneText, animationDir, index
                     )
                     val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                        context, sceneVisual, animationDir, index, style, scene.text
+                        context, sceneVisual, animationDir, index, style, visualSceneText
                     )
                 var remainingMs = narrationDurationsMs[index]
                 var frameIndex = 0
@@ -777,7 +780,7 @@ fun StoryMakerScreen() {
                     enabled = !exporting
                 )
                 Text(
-                    "Director note abhi planning ke liye hai. Scene ke actual dialogue ya action ko neeche Scene cards mein edit karo.",
+                    "Director note selected scene ke visual mood ko badlega (jaise Scene 2 mein raat aur baarish); dialogue/voice wahi rahegi.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text("Story type", style = MaterialTheme.typography.titleMedium)
