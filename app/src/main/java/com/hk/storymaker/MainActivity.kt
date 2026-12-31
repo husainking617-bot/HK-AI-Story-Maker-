@@ -771,6 +771,14 @@ fun StoryMakerScreen() {
                     modifier = Modifier.fillMaxWidth(),
                     enabled = scenes.any { it.text.isNotBlank() } && !exporting
                 ) { Text("Play full story voice") }
+                OutlinedButton(
+                    onClick = {
+                        tts?.stop()
+                        status = "Voice playback stop kar diya."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = voiceReady && !exporting
+                ) { Text("Stop voice playback") }
                 Button(onClick = { exportStory() }, modifier = Modifier.fillMaxWidth(), enabled = !exporting) {
                     Text(if (exporting) "Exporting..." else "Create one MP4 video")
                 }
