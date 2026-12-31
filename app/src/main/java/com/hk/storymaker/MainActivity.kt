@@ -461,6 +461,8 @@ fun StoryMakerScreen() {
     var exporting by remember { mutableStateOf(false) }
     var previewBitmap by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var previewTitle by remember { mutableStateOf("") }
+    var previewFrames by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var previewFrameIndex by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Apni kahani likho, scenes banao aur voice suno.") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -957,26 +959,36 @@ fun StoryMakerScreen() {
                                         status = "Scene ${index + 1} ka preview bana raha hai..."
                                         val bitmap = withContext(Dispatchers.IO) {
                                             try {
-                                                if (scene.image != null) {
-                                                    context.contentResolver.openInputStream(scene.image)?.use {
-                                                        BitmapFactory.decodeStream(it)
-                                                    }
-                                                } else {
-                                                    val visualText = SceneDirectorInstruction.visualText(
-                                                        scene.text, directorInstruction, index + 1
-                                                    )
-                                                    val previewDir = File(context.cacheDir, "hk_scene_previews")
-                                                    val uri = AutoSceneIllustrator.render(
-                                                        context, visualText, previewDir, index
-                                                    )
-                                                    BitmapFactory.decodeFile(uri.path)
-                                                }
+                                                val visualText = SceneDirectorInstruction.visualText(
+                                                    scene.text, directorInstruction, index + 1
+                                                )
+                                                val previewDir = File(context.cacheDir, "hk_scene_previews")
+                                                val backgroundUri = scene.image ?: AutoSceneIllustrator.render(
+                                                    context, visualText, previewDir, index
+                                                )
+                                                val frames = OfflineCharacterAnimator.renderPoseFrames(
+                                                    context, backgroundUri, previewDir, index, style, visualText
+                                                )
+                                                frames
+
                                             } catch (_: Exception) { null }
                                         }
                                         if (bitmap != null) {
-                                            previewBitmap = bitmap.asImageBitmap()
-                                            previewTitle = "Scene ${index + 1} preview"
-                                            status = "Scene ${index + 1} ka visual preview ready hai."
+                                            val frames = bitmap as List<Uri>
+                                            val firstFrame = withContext(Dispatchers.IO) {
+                                                frames.firstOrNull()?.let { uri ->
+                                                    BitmapFactory.decodeFile(uri.path)
+                                                }
+                                            }
+                                            if (firstFrame != null) {
+                                                previewFrames = frames
+                                                previewFrameIndex = 0
+                                                previewBitmap = firstFrame.asImageBitmap()
+                                                previewTitle = "Scene ${index + 1} motion preview"
+                                                status = "Scene ${index + 1} ke character motion frames ready hain."
+                                            } else {
+                                                status = "Preview frame load nahi hua."
+                                            }
                                         } else {
                                             status = "Preview nahi bana. Image file ya scene text check karein."
                                         }
@@ -1090,11 +1102,41 @@ fun StoryMakerScreen() {
                                     contentScale = ContentScale.Crop
                                 )
                                 Text(
-                                    "Ye scene ka static visual preview hai. Export mein character motion aur voice alag se add honge.",
+                                    "Frame ${previewFrameIndex + 1} / ${previewFrames.size} — buttons se character ki alag poses dekho.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val next = (previewFrameIndex - 1).coerceAtLeast(0)
+                                            previewFrameIndex = next
+                                            scope.launch {
+                                                val bmp = withContext(Dispatchers.IO) {
+                                                    previewFrames.getOrNull(next)?.let { BitmapFactory.decodeFile(it.path) }
+                                                }
+                                                if (bmp != null) previewBitmap = bmp.asImageBitmap()
+                                            }
+                                        },
+                                        enabled = previewFrameIndex > 0,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Previous") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val next = (previewFrameIndex + 1).coerceAtMost(previewFrames.lastIndex)
+                                            previewFrameIndex = next
+                                            scope.launch {
+                                                val bmp = withContext(Dispatchers.IO) {
+                                                    previewFrames.getOrNull(next)?.let { BitmapFactory.decodeFile(it.path) }
+                                                }
+                                                if (bmp != null) previewBitmap = bmp.asImageBitmap()
+                                            }
+                                        },
+                                        enabled = previewFrameIndex < previewFrames.lastIndex,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Next pose") }
+                                }
                                 Button(
-                                    onClick = { previewBitmap = null },
+                                    onClick = { previewBitmap = null; previewFrames = emptyList(); previewFrameIndex = 0 },
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text("Close preview") }
                             }
