@@ -22,11 +22,11 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Run scene planner unit tests
+      - name: Run all unit tests
         run: gradle testDebugUnitTest
       - name: Run Android Lint
         run: gradle lintDebug
-      - name: Upload APK
+      - name: Verify APK output\n        run: |\n          test -s app/build/outputs/apk/debug/app-debug.apk\n          sha256sum app/build/outputs/apk/debug/app-debug.apk\n      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HK-AI-Story-Maker-debug
