@@ -39,6 +39,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.Effects
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextOverlay
 import java.io.File
 import java.util.Locale
@@ -54,14 +55,22 @@ private class FixedSceneCaptionOverlay(
     private val caption: String
 ) : TextOverlay() {
     override fun getText(presentationTimeUs: Long): SpannableString {
-        val safeCaption = caption.trim().take(168).chunked(28).joinToString("\n")
+        val safeCaption = caption.trim().take(112).chunked(24).joinToString("\n")
         return SpannableString(safeCaption).apply {
             if (length > 0) {
                 setSpan(ForegroundColorSpan(Color.WHITE), 0, length, 0)
-                setSpan(BackgroundColorSpan(Color.argb(190, 0, 0, 0)), 0, length, 0)
-                setSpan(AbsoluteSizeSpan(30), 0, length, 0)
+                setSpan(BackgroundColorSpan(Color.argb(205, 0, 0, 0)), 0, length, 0)
+                setSpan(AbsoluteSizeSpan(28), 0, length, 0)
             }
         }
+    }
+
+    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
+        return OverlaySettings.Builder()
+            .setBackgroundFrameAnchor(0f, -0.82f)
+            .setOverlayFrameAnchor(0f, -1f)
+            .setScale(0.9f, 0.9f)
+            .build()
     }
 }
 
