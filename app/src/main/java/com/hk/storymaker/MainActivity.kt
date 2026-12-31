@@ -602,8 +602,9 @@ fun StoryMakerScreen() {
             status = "Offline 2D character motion frames bana raha hai..."
             val animationDir = File(context.cacheDir, "hk_animation_${System.currentTimeMillis()}")
             val videoItems = mutableListOf<EditedMediaItem>()
-            chosen.forEachIndexed { index, scene ->
-                val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
+            try {
+                chosen.forEachIndexed { index, scene ->
+                    val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
                     context, scene.image!!, animationDir, index, style
                 )
                 var remainingMs = narrationDurationsMs[index]
@@ -631,6 +632,13 @@ fun StoryMakerScreen() {
                     remainingMs -= frameDurationMs
                     frameIndex += 1
                 }
+                }
+            } catch (e: Exception) {
+                narrationDir.deleteRecursively()
+                animationDir.deleteRecursively()
+                exporting = false
+                status = "Animation frames nahi ban sake: ${e.message ?: "unknown error"}"
+                return@launch
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
