@@ -81,6 +81,7 @@ fun StoryMakerScreen() {
         // Android TTS engines do not expose a universal gender field. Use a named installed voice when its name identifies the requested gender; otherwise adjust pitch as a fallback.
         val matchingVoice = engine.voices?.firstOrNull { voice ->
             val n = voice.name.lowercase(Locale.ROOT)
+            if (voice.locale.language != locale.language) return@firstOrNull false
             if (voiceGender == "Male") n.contains("male") && !n.contains("female") else if (voiceGender == "Female") n.contains("female") else false
         }
         if (matchingVoice != null) engine.voice = matchingVoice
