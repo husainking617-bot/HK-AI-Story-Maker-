@@ -1,61 +1,69 @@
 package com.hk.storymaker
 
 /**
- * Converts a complete user story into one narration unit per scene.
- * This is deterministic offline text segmentation, not semantic AI understanding.
+ * Converts story paragraphs into narration units.
+ * Paragraphs stay together where possible; long paragraphs are split at sentence
+ * boundaries, then safe clause/word boundaries. This is offline segmentation,
+ * not semantic AI understanding.
  */
 internal object StoryScenePlanner {
     private const val MAX_SCENE_CHARS = 220
 
     fun split(story: String): List<String> {
-        val normalized = story
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
-            .trim()
+        val normalized = story.replace("\r\n", "\n").replace('\r', '\n').trim()
         if (normalized.isBlank()) return emptyList()
 
-        val sentencePattern = Regex("(?<=[.!?।؟])\\s+|\\n+")
-        val raw = normalized.split(sentencePattern)
-            .map { it.trim().trim(' ', '\t', '"', '“', '”', '‘', '’') }
+        val paragraphs = normalized.split(Regex("\n\\s*\n+"))
+            .map { it.trim() }
             .filter { it.isNotBlank() }
-
         val scenes = mutableListOf<String>()
-        for (sentence in raw) {
-            if (sentence.length <= MAX_SCENE_CHARS) {
-                scenes.add(sentence)
-                continue
-            }
 
-            // Keep clause punctuation, then split only at safe word boundaries.
-            val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
+        for (paragraph in paragraphs) {
+            val sentences = paragraph.split(Regex("(?<=[.!?।؟])\\s+"))
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
             var current = StringBuilder()
 
-            fun flushCurrent() {
+            fun flush() {
                 if (current.isNotEmpty()) {
                     scenes.add(current.toString().trim())
                     current = StringBuilder()
                 }
             }
 
-            for (clause in clauses) {
-                val words = clause.split(Regex("\\s+")).filter { it.isNotBlank() }
-                for (originalWord in words) {
-                    var word = originalWord
-                    while (word.length > MAX_SCENE_CHARS) {
-                        if (current.isNotEmpty()) flushCurrent()
-                        scenes.add(word.take(MAX_SCENE_CHARS))
-                        word = word.drop(MAX_SCENE_CHARS)
+            for (sentence in sentences) {
+                if (sentence.length > MAX_SCENE_CHARS) {
+                    flush()
+                    val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
+                    for (clause in clauses) {
+                        val words = clause.split(Regex("\\s+")).filter { it.isNotBlank() }
+                        for (word in words) {
+                            if (word.length > MAX_SCENE_CHARS) {
+                                flush()
+                                var remaining = word
+                                while (remaining.length > MAX_SCENE_CHARS) {
+                                    scenes.add(remaining.take(MAX_SCENE_CHARS))
+                                    remaining = remaining.drop(MAX_SCENE_CHARS)
+                                }
+                                if (remaining.isNotEmpty()) current.append(remaining)
+                            } else {
+                                val extra = if (current.isEmpty()) word.length else word.length + 1
+                                if (current.isNotEmpty() && current.length + extra > MAX_SCENE_CHARS) flush()
+                                if (current.isNotEmpty()) current.append(' ')
+                                current.append(word)
+                            }
+                        }
                     }
-
-                    val extra = if (current.isEmpty()) word.length else word.length + 1
-                    if (current.isNotEmpty() && current.length + extra > MAX_SCENE_CHARS) {
-                        flushCurrent()
-                    }
-                    if (current.isNotEmpty()) current.append(' ')
-                    current.append(word)
+                    flush()
+                    continue
                 }
+
+                val extra = if (current.isEmpty()) sentence.length else sentence.length + 1
+                if (current.isNotEmpty() && current.length + extra > MAX_SCENE_CHARS) flush()
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(sentence)
             }
-            flushCurrent()
+            flush()
         }
         return scenes.map { it.trim() }.filter { it.isNotBlank() }
     }
