@@ -54,12 +54,12 @@ internal object WanImageToVideoClient {
         }
         try {
             connection.outputStream.use { out ->
-                out.write("--$boundary\\r\\n".toByteArray())
-                out.write("Content-Disposition: form-data; name=\\"files\\"; filename=\\"scene.jpg\\"\\r\\n".toByteArray())
-                out.write("Content-Type: application/octet-stream\\r\\n\\r\\n".toByteArray())
+                out.write("--$boundary\r\n".toByteArray())
+                out.write("Content-Disposition: form-data; name=\"files\"; filename=\"scene.jpg\"\r\n".toByteArray())
+                out.write("Content-Type: application/octet-stream\r\n\r\n".toByteArray())
                 context.contentResolver.openInputStream(uri)?.use { it.copyTo(out) }
                     ?: throw IllegalStateException("Selected scene image open nahi hui.")
-                out.write("\\r\\n--$boundary--\\r\\n".toByteArray())
+                out.write("\r\n--$boundary--\r\n".toByteArray())
             }
             val paths = JSONArray(readResponse(connection))
             return paths.optString(0).takeIf { it.isNotBlank() } ?: throw IllegalStateException("Wan upload path nahi mila.")
