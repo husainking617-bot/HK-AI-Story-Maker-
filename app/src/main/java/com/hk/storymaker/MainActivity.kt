@@ -133,8 +133,12 @@ fun StoryMakerScreen() {
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
-            scenes = scenes.map { if (it.id == pickingForId) it.copy(image = uri) else it }
-            status = "Scene image attach ho gayi."
+            scenes = if (pickingForId == -1) {
+                scenes.map { it.copy(image = uri) }
+            } else {
+                scenes.map { if (it.id == pickingForId) it.copy(image = uri) else it }
+            }
+            status = if (pickingForId == -1) "Ek hi image sabhi scenes mein laga di gayi." else "Scene image attach ho gayi."
         }
     }
 
@@ -210,7 +214,7 @@ fun StoryMakerScreen() {
         val chosen = scenes.filter { it.text.isNotBlank() }
         if (chosen.isEmpty()) { status = "Pehle story scenes likho."; return }
         if (chosen.any { it.image == null }) {
-            status = "MP4 banane se pehle har scene mein ek image attach karo."
+            status = "Ek image sabhi scenes par lagao, ya har scene mein alag image chuno."
             return
         }
         if (exporting) return
@@ -358,6 +362,11 @@ fun StoryMakerScreen() {
                     else "Music selected: export ke dauran video ke saath loop hoga.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                OutlinedButton(
+                    onClick = { pickingForId = -1; imagePicker.launch("image/*") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
+                ) { Text("Use one image for all scenes") }
                 HorizontalDivider()
                 Text("Scenes (${scenes.size})", style = MaterialTheme.typography.titleLarge)
                 scenes.forEachIndexed { index, scene ->
