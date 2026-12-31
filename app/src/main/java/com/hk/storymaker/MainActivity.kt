@@ -383,6 +383,10 @@ private fun getAudioDurationMs(file: File): Long {
 
 private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: File, utteranceId: String): Boolean =
     suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation {
+            // Stop a TTS synthesis that outlives the per-scene timeout or export cancellation.
+            engine.stop()
+        }
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit
             override fun onStop(id: String?, interrupted: Boolean) {
