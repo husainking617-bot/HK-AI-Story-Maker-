@@ -763,6 +763,25 @@ fun StoryMakerScreen() {
                     }
                 }
                 Text("Note: Cartoon 2D ya cinematic 3D-look animation choose karein. Ye offline drawn animation hai, asli AI 3D model generation nahi.", style = MaterialTheme.typography.bodySmall)
+                Text("Online AI video generator (free shared GPU)", style = MaterialTheme.typography.titleMedium)
+                Text("Internet se Wan 2.2 AI video generator khulega. Free account par ZeroGPU ki daily limit aur waiting queue hoti hai; ye short clips banata hai, poori 2–5 minute film ek baar mein nahi.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster")
+                                )
+                            )
+                            status = "Online Wan 2.2 generator browser mein khul raha hai. Free quota use karein; upgrade/payment mat karein."
+                        } catch (e: Exception) {
+                            status = "Browser nahi khul saka: ${e.message ?: "unknown error"}"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
+                ) { Text("Open free online AI video generator") }
                 Text("Voice", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Male", "Female", "Default").forEach { item ->
