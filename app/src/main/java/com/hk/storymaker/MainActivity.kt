@@ -414,6 +414,8 @@ fun StoryMakerScreen() {
     var style by remember { mutableStateOf("Cartoon 2D") }
     var duration by remember { mutableStateOf("2 minutes") }
     var storyTopic by remember { mutableStateOf("") }
+    var storyDraft by remember { mutableStateOf("") }
+    var directorInstruction by remember { mutableStateOf("") }
     var storyGenre by remember { mutableStateOf("Motivation") }
     var voiceGender by remember { mutableStateOf("Male") }
     var voiceSpeed by remember { mutableFloatStateOf(1.0f) }
@@ -742,6 +744,42 @@ fun StoryMakerScreen() {
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2
                 )
+                OutlinedTextField(
+                    value = storyDraft,
+                    onValueChange = { storyDraft = it },
+                    label = { Text("Apni poori story yahan paste ya likho") },
+                    placeholder = { Text("Har waqia aur dialogue likho. App jumlon ko alag scenes mein baantega.") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 5,
+                    maxLines = 12,
+                    enabled = !exporting
+                )
+                Button(
+                    onClick = {
+                        val planned = StoryScenePlanner.split(storyDraft)
+                        if (planned.isEmpty()) status = "Pehle poori story likho ya paste karo."
+                        else {
+                            scenes = planned.mapIndexed { index, line -> StoryScene(index + 1, line) }
+                            nextId = planned.size + 1
+                            status = "${planned.size} alag scenes banaye. Ab har scene ka visual check/edit kar sakte ho."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting && storyDraft.isNotBlank()
+                ) { Text("Story samjho aur saare scenes banao") }
+                OutlinedTextField(
+                    value = directorInstruction,
+                    onValueChange = { directorInstruction = it },
+                    label = { Text("Director se baat / scene instruction") },
+                    placeholder = { Text("Misal: Scene 2 mein raat ka mahaul aur baarish chahiye") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    enabled = !exporting
+                )
+                Text(
+                    "Director note abhi planning ke liye hai. Scene ke actual dialogue ya action ko neeche Scene cards mein edit karo.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Text("Story type", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Motivation", "Adventure", "Mystery", "Family").forEach { item ->
@@ -922,13 +960,13 @@ fun StoryMakerScreen() {
                 }
                 OutlinedButton(
                     onClick = {
-                        val source = scenes.firstOrNull()?.text.orEmpty().trim()
-                        val parts = source.split(Regex("(?<=[.!?।])\\s+")).map { it.trim() }.filter { it.isNotBlank() }
-                        if (parts.size < 2) status = "Auto scenes ke liye pehle Scene 1 mein 2 ya zyada jumle likho."
+                        val source = (if (storyDraft.isNotBlank()) storyDraft else scenes.joinToString(" ") { it.text }).trim()
+                        val parts = StoryScenePlanner.split(source)
+                        if (parts.isEmpty()) status = "Pehle poori story likho."
                         else {
                             scenes = parts.mapIndexed { index, part -> StoryScene(index + 1, part) }
                             nextId = parts.size + 1
-                            status = "${parts.size} scenes ban gaye. Export par har scene ka visual automatically banega."
+                            status = "${parts.size} scenes ban gaye. Har scene alag process hoga."
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
