@@ -683,6 +683,22 @@ fun StoryMakerScreen() {
                         )
                     } ?: poseFrames
                     previousSceneLastFrame = poseFrames.lastOrNull()
+                    if (scene.video != null) {
+                        val aiVideoEffects = if (captionsEnabled) {
+                            Effects(
+                                emptyList(),
+                                listOf(OverlayEffect(listOf(FixedSceneCaptionOverlay(scene.text))))
+                            )
+                        } else {
+                            Effects(emptyList(), emptyList())
+                        }
+                        videoItems.add(
+                            EditedMediaItem.Builder(MediaItem.fromUri(scene.video))
+                                .setEffects(aiVideoEffects)
+                                .build()
+                        )
+                        return@forEachIndexed
+                    }
                     var remainingMs = narrationDurationsMs[index]
                     var frameIndex = 0
                     while (remainingMs > 0) {
