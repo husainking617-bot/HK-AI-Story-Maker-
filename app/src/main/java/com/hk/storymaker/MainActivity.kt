@@ -48,6 +48,7 @@ import kotlin.coroutines.resume
 
 data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
 
+@UnstableApi
 private class FixedSceneCaptionOverlay(
     private val caption: String
 ) : TextOverlay() {
@@ -400,7 +401,7 @@ private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: Fi
         if (result == TextToSpeech.ERROR && continuation.isActive) continuation.resume(false)
     }
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 fun StoryMakerScreen() {
     var language by remember { mutableStateOf("Hindi") }
