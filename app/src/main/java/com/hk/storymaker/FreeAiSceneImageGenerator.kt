@@ -16,11 +16,11 @@ object FreeAiSceneImageGenerator {
         val prompt = buildString {
             append("Create a high quality cinematic story illustration, wide 16:9 composition, ")
             append("detailed environment, coherent realistic lighting, clear subject, ")
-            append("no text, no subtitles, no watermark. Story scene: ")
+            append("no text, no subtitles. Story scene: ")
             append(sceneText.take(1200))
         }
         val encoded = URLEncoder.encode(prompt, "UTF-8")
-        val endpoint = "https://image.pollinations.ai/prompt/$encoded?width=1024&height=576&nologo=true"
+        val endpoint = "https://image.pollinations.ai/prompt/$encoded?width=768&height=432"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 30000
@@ -33,7 +33,7 @@ object FreeAiSceneImageGenerator {
             val code = connection.responseCode
             if (code !in 200..299) {
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(300).orEmpty()
-                throw IllegalStateException("Image service HTTP $code $detail")
+                throw IllegalStateException(if (code == 402) "Free image limit: is service par ek image ke baad 45 second wait lag sakta hai. Thodi der baad retry karo. $detail" else "Image service HTTP $code $detail")
             }
             val type = connection.contentType.orEmpty()
             if (!type.startsWith("image/")) {
