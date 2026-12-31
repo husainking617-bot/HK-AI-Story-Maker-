@@ -51,6 +51,14 @@ class CharacterActionClassifierTest {
     }
 
     @Test
+    fun detectsWritingInRomanHindiEnglishAndUrdu() {
+        assertTrue(CharacterActionClassifier.isWriting("Woh copy mein likh raha tha"))
+        assertTrue(CharacterActionClassifier.isWriting("She was writing notes"))
+        assertTrue(CharacterActionClassifier.isWriting("وہ قلم سے لکھ رہا تھا"))
+        assertFalse(CharacterActionClassifier.isWriting("He was reading a book"))
+    }
+
+    @Test
     fun detectsReadingInRomanHindiEnglishAndUrdu() {
         assertTrue(CharacterActionClassifier.isReading("Woh kitaab padh raha tha"))
         assertTrue(CharacterActionClassifier.isReading("She is reading a book"))
