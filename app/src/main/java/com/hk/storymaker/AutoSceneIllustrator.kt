@@ -113,7 +113,7 @@ internal object AutoSceneIllustrator {
             }
             "market" -> {
                 p.color = Color.rgb(180, 90, 65); c.drawRect(120f, 330f, 1160f, 600f, p)
-                for (i in 0..3) { val x = 170f + i * 245f; p.color = intArrayOf(Color.rgb(225,150,70), Color.rgb(65,145,125), Color.rgb(190,80,90), Color.rgb(75,115,175))[i]; c.drawRect(x, 385f, x + 190f, 575f, p); c.color = Color.rgb(245,225,185); c.drawRect(x - 12f, 350f, x + 202f, 390f, p) }
+                for (i in 0..3) { val x = 170f + i * 245f; p.color = intArrayOf(Color.rgb(225,150,70), Color.rgb(65,145,125), Color.rgb(190,80,90), Color.rgb(75,115,175))[i]; c.drawRect(x, 385f, x + 190f, 575f, p); p.color = Color.rgb(245,225,185); c.drawRect(x - 12f, 350f, x + 202f, 390f, p) }
             }
             "train" -> {
                 p.color = Color.rgb(70, 80, 95); c.drawRect(0f, 560f, W.toFloat(), 590f, p)
