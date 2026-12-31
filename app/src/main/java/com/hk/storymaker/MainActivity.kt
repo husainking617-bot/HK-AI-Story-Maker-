@@ -1029,18 +1029,20 @@ fun StoryMakerScreen() {
                                 onClick = {
                                     scope.launch {
                                         status = "Scene ${index + 1} ki AI image generate ho rahi hai. Free server busy ho sakta hai..."
-                                        val generated = withContext(Dispatchers.IO) {
+                                        val result = withContext(Dispatchers.IO) {
                                             try {
                                                 val prompt = SceneDirectorInstruction.visualText(scene.text, directorInstruction, index + 1)
-                                                FreeAiSceneImageGenerator.generate(context, prompt, index + 1)
+                                                Result.success(FreeAiSceneImageGenerator.generate(context, prompt, index + 1))
                                             } catch (error: Exception) {
-                                                status = "AI image error: ${error.message ?: "service unavailable"}"
-                                                null
+                                                Result.failure<Uri>(error)
                                             }
                                         }
+                                        val generated = result.getOrNull()
                                         if (generated != null) {
                                             scenes = scenes.map { if (it.id == scene.id) it.copy(image = generated) else it }
                                             status = "Scene ${index + 1} ki AI image ready. Ab Preview scene ya MP4 export mein use hogi."
+                                        } else {
+                                            status = "AI image error: ${result.exceptionOrNull()?.message ?: "service unavailable"}"
                                         }
                                     }
                                 },
