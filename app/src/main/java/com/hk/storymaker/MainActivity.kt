@@ -24,7 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.effect.Volume
+import androidx.media3.common.C
+import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -348,7 +349,10 @@ fun StoryMakerScreen() {
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
-                val volumeProcessor = Volume(narrationVolume)
+                val volumeProcessor = GainProcessor(object : GainProcessor.GainProvider {
+                    override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = narrationVolume.coerceIn(0f, 1f)
+                    override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (narrationVolume >= 1f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                })
                 EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file)))
                     .setEffects(Effects(listOf(volumeProcessor), emptyList()))
                     .build()
@@ -356,7 +360,10 @@ fun StoryMakerScreen() {
             val narrationSequence = EditedMediaItemSequence(narrationItems)
             val musicUri = backgroundMusicUri
             val composition = if (musicUri != null) {
-                val musicProcessor = Volume(musicVolume)
+                val musicProcessor = GainProcessor(object : GainProcessor.GainProvider {
+                    override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float = musicVolume.coerceIn(0f, 1f)
+                    override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long = if (musicVolume >= 1f) C.TIME_END_OF_SOURCE else C.TIME_UNSET
+                })
                 val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
                     .setEffects(Effects(listOf(musicProcessor), emptyList()))
                     .build()
