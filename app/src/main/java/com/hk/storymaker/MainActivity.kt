@@ -1,6 +1,7 @@
 package com.hk.storymaker
 
 import android.content.ContentValues
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -174,15 +175,17 @@ fun StoryMakerScreen() {
         onDispose { engine.stop(); engine.shutdown(); tts = null }
     }
 
-    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
             backgroundMusicUri = uri
             status = "Background music select ho gaya. Export mein video ke saath loop hoga."
         }
     }
 
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
             scenes = if (pickingForId == -1) {
                 scenes.map { it.copy(image = uri) }
             } else {
@@ -486,7 +489,7 @@ fun StoryMakerScreen() {
                     Switch(checked = captionsEnabled, onCheckedChange = { captionsEnabled = it }, enabled = !exporting)
                 }
                 OutlinedButton(
-                    onClick = { musicPicker.launch("audio/*") },
+                    onClick = { musicPicker.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !exporting
                 ) { Text(if (backgroundMusicUri == null) "Choose background music" else "Change background music") }
@@ -502,7 +505,7 @@ fun StoryMakerScreen() {
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedButton(
-                    onClick = { pickingForId = -1; imagePicker.launch("image/*") },
+                    onClick = { pickingForId = -1; imagePicker.launch(arrayOf("image/*")) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !exporting
                 ) { Text("Use one image for all scenes") }
