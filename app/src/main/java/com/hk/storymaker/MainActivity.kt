@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -467,6 +468,24 @@ fun StoryMakerScreen() {
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(previewFrames) {
+        val frames = previewFrames
+        if (frames.isNotEmpty()) {
+            var frameIndex = 0
+            while (true) {
+                delay(180L)
+                frameIndex = (frameIndex + 1) % frames.size
+                val frameBitmap = withContext(Dispatchers.IO) {
+                    BitmapFactory.decodeFile(frames[frameIndex].path)
+                }
+                if (frameBitmap != null) {
+                    previewFrameIndex = frameIndex
+                    previewBitmap = frameBitmap.asImageBitmap()
+                }
+            }
+        }
+    }
 
     DisposableEffect(context) {
         val engine = TextToSpeech(context) { result -> voiceReady = result == TextToSpeech.SUCCESS }
@@ -1088,7 +1107,11 @@ fun StoryMakerScreen() {
                     )
                 }
                 if (previewBitmap != null) {
-                    Dialog(onDismissRequest = { previewBitmap = null }) {
+                    Dialog(onDismissRequest = {
+                        previewBitmap = null
+                        previewFrames = emptyList()
+                        previewFrameIndex = 0
+                    }) {
                         Card(Modifier.fillMaxWidth()) {
                             Column(
                                 Modifier.padding(12.dp),
@@ -1102,41 +1125,15 @@ fun StoryMakerScreen() {
                                     contentScale = ContentScale.Crop
                                 )
                                 Text(
-                                    "Frame ${previewFrameIndex + 1} / ${previewFrames.size} — buttons se character ki alag poses dekho.",
+                                    "Automatic motion preview • ${previewFrames.size} frames",
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            val next = (previewFrameIndex - 1).coerceAtLeast(0)
-                                            previewFrameIndex = next
-                                            scope.launch {
-                                                val bmp = withContext(Dispatchers.IO) {
-                                                    previewFrames.getOrNull(next)?.let { BitmapFactory.decodeFile(it.path) }
-                                                }
-                                                if (bmp != null) previewBitmap = bmp.asImageBitmap()
-                                            }
-                                        },
-                                        enabled = previewFrameIndex > 0,
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("Previous") }
-                                    OutlinedButton(
-                                        onClick = {
-                                            val next = (previewFrameIndex + 1).coerceAtMost(previewFrames.lastIndex)
-                                            previewFrameIndex = next
-                                            scope.launch {
-                                                val bmp = withContext(Dispatchers.IO) {
-                                                    previewFrames.getOrNull(next)?.let { BitmapFactory.decodeFile(it.path) }
-                                                }
-                                                if (bmp != null) previewBitmap = bmp.asImageBitmap()
-                                            }
-                                        },
-                                        enabled = previewFrameIndex < previewFrames.lastIndex,
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("Next pose") }
-                                }
                                 Button(
-                                    onClick = { previewBitmap = null; previewFrames = emptyList(); previewFrameIndex = 0 },
+                                    onClick = {
+                                        previewBitmap = null
+                                        previewFrames = emptyList()
+                                        previewFrameIndex = 0
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) { Text("Close preview") }
                             }
