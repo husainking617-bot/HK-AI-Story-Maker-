@@ -385,8 +385,28 @@ internal object OfflineCharacterAnimator {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 7f
             canvas.drawArc(RectF(cx - 28f + faceX, headY + 30f, cx + 28f + faceX, headY + 70f), 15f, 150f, false, p)
-        } else if (isTalking && pose % 2 == 0) {
-            canvas.drawOval(RectF(cx - 17f + faceX, headY + 38f, cx + 17f + faceX, headY + 61f), p)
+        } else if (isTalking) {
+            // A varied eight-frame dialogue mouth cycle. The export repeats these
+            // poses at 10 fps, giving speech scenes more than a simple open/closed jaw.
+            when (pose % 8) {
+                1, 5 -> canvas.drawOval(
+                    RectF(cx - 11f + faceX, headY + 41f, cx + 11f + faceX, headY + 57f), p
+                )
+                2, 6 -> canvas.drawOval(
+                    RectF(cx - 17f + faceX, headY + 37f, cx + 17f + faceX, headY + 64f), p
+                )
+                3 -> canvas.drawOval(
+                    RectF(cx - 12f + faceX, headY + 39f, cx + 12f + faceX, headY + 64f), p
+                )
+                else -> {
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = 5f
+                    canvas.drawArc(
+                        RectF(cx - 18f + faceX, headY + 42f, cx + 18f + faceX, headY + 59f),
+                        10f, 160f, false, p
+                    )
+                }
+            }
         } else {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 5f
