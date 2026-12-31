@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
+data class StoryScene(val id: Int, val text: String, val image: Uri? = null, val video: Uri? = null)
 
 @UnstableApi
 private class FixedSceneCaptionOverlay(
@@ -1050,6 +1050,51 @@ fun StoryMakerScreen() {
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = scene.text.isNotBlank() && !exporting
                             ) { Text("Generate real AI image (free server)") }
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        status = "Scene ${index + 1}: Wan 2.2 video generate ho raha hai. Free GPU queue mein waqt lag sakta hai..."
+                                        val result = withContext(Dispatchers.IO) {
+                                            try {
+                                                val image = scene.image ?: FreeAiSceneImageGenerator.generate(
+                                                    context,
+                                                    SceneDirectorInstruction.visualText(scene.text, directorInstruction, index + 1),
+                                                    index + 1
+                                                )
+                                                val prompt = SceneMotionPromptBuilder.build(scene.text, index)
+                                                val file = WanImageToVideoClient.generate(context, image, prompt)
+                                                Result.success(Pair(image, file))
+                                            } catch (error: Exception) {
+                                                Result.failure<Pair<Uri, File>>(error)
+                                            }
+                                        }
+                                        val generated = result.getOrNull()
+                                        if (generated != null) {
+                                            val (image, file) = generated
+                                            val videoUri = Uri.fromFile(file)
+                                            scenes = scenes.map { if (it.id == scene.id) it.copy(image = image, video = videoUri) else it }
+                                            status = "Scene ${index + 1} ka Wan 2.2 video ready."
+                                        } else {
+                                            status = "Wan video error: ${result.exceptionOrNull()?.message ?: "service unavailable"}"
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = scene.text.isNotBlank() && !exporting
+                            ) { Text(if (scene.video == null) "Generate real AI video (Wan 2.2)" else "Regenerate AI video (Wan 2.2)") }
+                            if (scene.video != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(scene.video, "video/mp4")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        runCatching { context.startActivity(intent) }
+                                            .onFailure { status = "Video player open nahi hua: ${it.message}" }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Open generated scene video") }
+                            }
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
