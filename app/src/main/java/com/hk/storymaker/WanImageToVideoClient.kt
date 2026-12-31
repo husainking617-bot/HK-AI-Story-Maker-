@@ -99,29 +99,42 @@ internal object WanImageToVideoClient {
         } finally { c.disconnect() }
     }
 
-    internal fun findVideoUrl(result: JSONArray): String? {
-        fun locate(value: Any?): String? {
-            when (value) {
-                is JSONObject -> {
-                    val directUrl = value.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                    if (directUrl != null) return directUrl
-                    val directPath = value.optString("path").takeIf { it.isNotBlank() && it != "null" }
-                    if (directPath != null) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
-                    val keys = value.keys()
-                    while (keys.hasNext()) {
-                        val nested = locate(value.opt(keys.next()))
-                        if (nested != null) return nested
-                    }
-                }
-                is JSONArray -> for (i in 0 until value.length()) {
-                    val nested = locate(value.opt(i))
+    internal fun findVideoUrl(result: JSONArray): String? = locateVideo(result)
+
+    internal fun locateVideo(value: Any?): String? {
+        when (value) {
+            is JSONObject -> {
+                val directUrl = value.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                if (directUrl != null) return directUrl
+                val directPath = value.optString("path").takeIf { it.isNotBlank() && it != "null" }
+                if (directPath != null) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    val nested = locateVideo(value.opt(keys.next()))
                     if (nested != null) return nested
                 }
-                is String -> if (value.startsWith("http://") || value.startsWith("https://")) return value
             }
-            return null
+            is JSONArray -> for (i in 0 until value.length()) {
+                val nested = locateVideo(value.opt(i))
+                if (nested != null) return nested
+            }
+            is Map<*, *> -> {
+                val directUrl = value["url"] as? String
+                if (directUrl != null && (directUrl.startsWith("http://") || directUrl.startsWith("https://"))) return directUrl
+                val directPath = value["path"] as? String
+                if (!directPath.isNullOrBlank()) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
+                for (nestedValue in value.values) {
+                    val nested = locateVideo(nestedValue)
+                    if (nested != null) return nested
+                }
+            }
+            is Iterable<*> -> for (item in value) {
+                val nested = locateVideo(item)
+                if (nested != null) return nested
+            }
+            is String -> if (value.startsWith("http://") || value.startsWith("https://")) return value
         }
-        return locate(result)
+        return null
     }
 
     private fun download(url: String, file: File) {
