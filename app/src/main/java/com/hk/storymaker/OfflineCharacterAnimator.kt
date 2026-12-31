@@ -24,7 +24,7 @@ internal object OfflineCharacterAnimator {
     private const val HEIGHT = 720
     private const val POSE_COUNT = 8
 
-    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String, narration: String): List<Uri> {
+    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String, narration: String, speechEnvelope: List<Float> = emptyList()): List<Uri> {
         outputDir.mkdirs()
         // Decode very large phone photos at a bounded size to avoid memory spikes.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -44,17 +44,18 @@ internal object OfflineCharacterAnimator {
         } ?: throw IllegalStateException("Scene ${sceneIndex + 1} ki image read nahi hui.")
         val frames = mutableListOf<Uri>()
         try {
-            for (pose in 0 until POSE_COUNT) {
+            val frameCount = speechEnvelope.size.coerceAtLeast(POSE_COUNT)
+            for (pose in 0 until frameCount) {
                 val frame = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(frame)
                 // Give successive scenes different gentle camera moves:
                 // push-in, pull-out, pan-right, and pan-left. This adds shot variety
                 // without cropping beyond the background's cover-scaled bounds.
-                val zoom = SceneCameraMotion.zoom(sceneIndex, pose, POSE_COUNT)
+                val zoom = SceneCameraMotion.zoom(sceneIndex, pose % POSE_COUNT, POSE_COUNT)
                 val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height) * zoom
                 val dw = source.width * scale
                 val dh = source.height * scale
-                val drift = SceneCameraMotion.horizontalDrift(sceneIndex, pose, POSE_COUNT)
+                val drift = SceneCameraMotion.horizontalDrift(sceneIndex, pose % POSE_COUNT, POSE_COUNT)
                 val left = (WIDTH - dw) / 2f - drift
                 val top = (HEIGHT - dh) / 2f
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -67,7 +68,7 @@ internal object OfflineCharacterAnimator {
                         Color.argb(0, 0, 0, 0), Color.argb(105, 0, 0, 0), Shader.TileMode.CLAMP)
                 }
                 canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
-                drawCharacter(canvas, pose, sceneIndex, visualStyle, narration)
+                drawCharacter(canvas, pose, sceneIndex, visualStyle, narration, speechEnvelope.getOrElse(pose) { 0f })
                 val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.jpg")
                 try {
                     file.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, 92, it) }
@@ -127,9 +128,10 @@ internal object OfflineCharacterAnimator {
         }
     }
 
-    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String, narration: String) {
+    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String, narration: String, speechLevel: Float) {
+        val cyclePose = pose % POSE_COUNT
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val phase = pose * (Math.PI.toFloat() / 4f)
+        val phase = cyclePose * (Math.PI.toFloat() / 4f)
         val actionText = narration.lowercase()
         val isSitting = CharacterActionClassifier.isSitting(actionText)
         val isRunning = CharacterActionClassifier.isRunning(actionText)
@@ -143,7 +145,7 @@ internal object OfflineCharacterAnimator {
         val isTyping = CharacterActionClassifier.isTyping(actionText)
         val isWalking = !isRunning && !isJumping && CharacterActionClassifier.isWalking(actionText)
         val isWaving = CharacterActionClassifier.isWaving(actionText)
-        val isTalking = CharacterActionClassifier.isTalking(actionText)
+        val isTalking = CharacterActionClassifier.isTalking(actionText) || speechLevel > 0.08f
         val isLooking = CharacterActionClassifier.isLooking(actionText)
         val isHappy = CharacterActionClassifier.isHappy(actionText)
         val isSad = CharacterActionClassifier.isSad(actionText)
@@ -167,7 +169,7 @@ internal object OfflineCharacterAnimator {
         val cx = 835f
         val bodyShift = if (isSitting) 38f else 0f
         val headY = 272f + bounce + bodyShift
-        val lookShift = if (isLooking) (if (pose < 4) 15f else -15f) else 0f
+        val lookShift = if (isLooking) (if (cyclePose < 4) 15f else -15f) else 0f
         val cinematic = visualStyle.contains("Cinematic", ignoreCase = true)
         val skin = if (cinematic) Color.rgb(190, 133, 98) else Color.rgb(214, 157, 116)
         val skinLight = if (cinematic) Color.rgb(232, 181, 142) else Color.rgb(246, 199, 157)
@@ -283,7 +285,7 @@ internal object OfflineCharacterAnimator {
 
         // Moving arms: one relaxed arm and one expressive speaking gesture.
         val gesture = when {
-            isRunning || isJumping -> arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[pose]
+            isRunning || isJumping -> arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[cyclePose]
             isWaving -> arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[pose]
             isPointing -> arrayOf(0.05f, 0.12f, 0.2f, 0.1f, 0.05f, 0.12f, 0.2f, 0.1f)[pose]
             isClapping -> arrayOf(-0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f)[pose]
@@ -354,7 +356,7 @@ internal object OfflineCharacterAnimator {
         p.color = Color.rgb(48, 35, 30)
         p.strokeWidth = 7f
         p.strokeCap = Paint.Cap.ROUND
-        val blink = pose == 3
+        val blink = cyclePose == 3
         if (blink) {
             canvas.drawLine(cx - 40f + faceX, headY + 1f, cx - 20f + faceX, headY + 1f, p)
             canvas.drawLine(cx + 20f + faceX, headY + 1f, cx + 40f + faceX, headY + 1f, p)
@@ -371,42 +373,25 @@ internal object OfflineCharacterAnimator {
         canvas.drawLine(cx - 48f + faceX, headY - 18f + browTilt, cx - 18f + faceX, headY - 22f, p)
         canvas.drawLine(cx + 18f + faceX, headY - 22f, cx + 48f + faceX, headY - 18f + browTilt, p)
 
-        // Keep the mouth closed for non-speaking actions; animate only when
-        // the scene narration explicitly describes dialogue (visual cue, not audio lip-sync).
+        // Jaw opening follows measured RMS energy from this exact narration time-slice.
         p.style = Paint.Style.FILL
         p.color = Color.rgb(112, 42, 43)
         if (isSurprised) {
             canvas.drawOval(RectF(cx - 12f + faceX, headY + 38f, cx + 12f + faceX, headY + 67f), p)
-        } else if (isSad) {
+        } else if (isSad && speechLevel < 0.12f) {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 6f
             canvas.drawArc(RectF(cx - 22f + faceX, headY + 48f, cx + 22f + faceX, headY + 75f), 190f, 160f, false, p)
-        } else if (isHappy) {
+        } else if (isHappy && speechLevel < 0.12f) {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 7f
             canvas.drawArc(RectF(cx - 28f + faceX, headY + 30f, cx + 28f + faceX, headY + 70f), 15f, 150f, false, p)
         } else if (isTalking) {
-            // A varied eight-frame dialogue mouth cycle. The export repeats these
-            // poses at 10 fps, giving speech scenes more than a simple open/closed jaw.
-            when (pose % 8) {
-                1, 5 -> canvas.drawOval(
-                    RectF(cx - 11f + faceX, headY + 41f, cx + 11f + faceX, headY + 57f), p
-                )
-                2, 6 -> canvas.drawOval(
-                    RectF(cx - 17f + faceX, headY + 37f, cx + 17f + faceX, headY + 64f), p
-                )
-                3 -> canvas.drawOval(
-                    RectF(cx - 12f + faceX, headY + 39f, cx + 12f + faceX, headY + 64f), p
-                )
-                else -> {
-                    p.style = Paint.Style.STROKE
-                    p.strokeWidth = 5f
-                    canvas.drawArc(
-                        RectF(cx - 18f + faceX, headY + 42f, cx + 18f + faceX, headY + 59f),
-                        10f, 160f, false, p
-                    )
-                }
-            }
+            val opening = (speechLevel * 30f).coerceIn(2f, 30f)
+            val width = 8f + speechLevel * 8f
+            canvas.drawOval(
+                RectF(cx - width + faceX, headY + 45f, cx + width + faceX, headY + 45f + opening), p
+            )
         } else {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 5f
