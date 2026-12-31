@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
+import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -37,12 +38,16 @@ internal object WanImageToVideoClient {
             ?: throw IllegalStateException("Wan result mein video download path nahi mila.")
         val dir = File(context.filesDir, "wan_video_clips").apply { mkdirs() }
         val output = File(dir, "scene_${System.currentTimeMillis()}_${UUID.randomUUID()}.mp4")
-        download(videoUrl, output)
-        if (!output.exists() || output.length() < 4096L) {
+        try {
+            download(videoUrl, output)
+            if (!output.exists() || output.length() < 4096L || !hasMp4Signature(output)) {
+                throw IllegalStateException("Wan response valid MP4 video nahi hai ya file incomplete hai.")
+            }
+            return output
+        } catch (error: Exception) {
             output.delete()
-            throw IllegalStateException("Wan se aayi MP4 file incomplete hai.")
+            throw error
         }
-        return output
     }
 
     private fun uploadImage(context: Context, uri: Uri): String {
@@ -101,6 +106,21 @@ internal object WanImageToVideoClient {
     }
 
     internal fun findVideoUrl(result: JSONArray): String? = locateVideo(result)
+
+    /** Reject HTML error pages or other payloads mistakenly returned as an MP4 download. */
+    internal fun hasMp4Signature(file: File): Boolean {
+        if (!file.isFile || file.length() < 12L) return false
+        return try {
+            RandomAccessFile(file, "r").use { input ->
+                input.seek(4L)
+                val signature = ByteArray(4)
+                input.readFully(signature)
+                signature.contentEquals(byteArrayOf(102.toByte(), 116.toByte(), 121.toByte(), 112.toByte()))
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private fun encodePath(path: String): String = URLEncoder.encode(path, "UTF-8").replace("+", "%20")
 
