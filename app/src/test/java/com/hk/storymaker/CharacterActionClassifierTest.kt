@@ -42,4 +42,31 @@ class CharacterActionClassifierTest {
         assertFalse(CharacterActionClassifier.isRunning("He sat quietly"))
         assertFalse(CharacterActionClassifier.isWalking("He is dancing"))
     }
+    @Test
+    fun detectsSittingAndLookingInThreeLanguages() {
+        assertTrue(CharacterActionClassifier.isSitting("Woh kursi par baitha"))
+        assertTrue(CharacterActionClassifier.isSitting("She sat down"))
+        assertTrue(CharacterActionClassifier.isSitting("وہ بیٹھ گیا"))
+        assertTrue(CharacterActionClassifier.isLooking("Woh mudkar dekha"))
+        assertTrue(CharacterActionClassifier.isLooking("He is looking at the sky"))
+        assertTrue(CharacterActionClassifier.isLooking("وہ آسمان کی طرف دیکھ رہا ہے"))
+        assertFalse(CharacterActionClassifier.isLooking("He is sleeping"))
+    }
+
+    @Test
+    fun detectsFacialEmotionsInThreeLanguages() {
+        assertTrue(CharacterActionClassifier.isHappy("Woh khush hua"))
+        assertTrue(CharacterActionClassifier.isHappy("She smiled"))
+        assertTrue(CharacterActionClassifier.isHappy("وہ خوش ہوا"))
+        assertTrue(CharacterActionClassifier.isSad("Woh udaas tha"))
+        assertTrue(CharacterActionClassifier.isSad("He was crying"))
+        assertTrue(CharacterActionClassifier.isSad("وہ اداس تھا"))
+        assertTrue(CharacterActionClassifier.isAngry("Use gussa aaya"))
+        assertTrue(CharacterActionClassifier.isAngry("He shouted angrily"))
+        assertTrue(CharacterActionClassifier.isAngry("اسے غصہ آیا"))
+        assertTrue(CharacterActionClassifier.isSurprised("Woh hairan hua"))
+        assertTrue(CharacterActionClassifier.isSurprised("She was shocked"))
+        assertTrue(CharacterActionClassifier.isSurprised("وہ حیران ہوا"))
+        assertFalse(CharacterActionClassifier.isHappy("He is sleeping"))
+    }
 }
