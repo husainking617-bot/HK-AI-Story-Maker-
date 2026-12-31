@@ -16,10 +16,15 @@ internal object CharacterActionClassifier {
         "हाथ हिल", "अलविदा", "ہاتھ ہلایا"
     ))
 
-    fun isTalking(text: String): Boolean = matches(text, listOf(
-        "bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya",
-        "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی"
-    ))
+    fun isTalking(text: String): Boolean {
+        val dialogueVerbs = matches(text, listOf(
+            "bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya",
+            "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی"
+        ))
+        // Treat quoted dialogue as a speaking scene even when no speech verb is written.
+        val quotedDialogue = Regex("[\\\"“”‘’][^\\\"“”‘’]{2,}[\\\"“”‘’]").containsMatchIn(text)
+        return dialogueVerbs || quotedDialogue
+    }
 
     fun isJumping(text: String): Boolean = matches(text, listOf(
         "kooda", "koodi", "chhalang", "jumped", "jumping", "leapt", "hopped",
