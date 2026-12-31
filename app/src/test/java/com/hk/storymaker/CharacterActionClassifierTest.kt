@@ -28,4 +28,18 @@ class CharacterActionClassifierTest {
         assertTrue(CharacterActionClassifier.isPointing("اس نے انگلی اٹھائی"))
         assertFalse(CharacterActionClassifier.isPointing("He sat quietly"))
     }
+
+    @Test
+    fun detectsRunningWalkingWavingAndTalking() {
+        assertTrue(CharacterActionClassifier.isRunning("Woh daud raha tha"))
+        assertTrue(CharacterActionClassifier.isRunning("The child is sprinting"))
+        assertTrue(CharacterActionClassifier.isWalking("Woh chalne laga"))
+        assertTrue(CharacterActionClassifier.isWalking("She walked home"))
+        assertTrue(CharacterActionClassifier.isWaving("Usne haath hilaya"))
+        assertTrue(CharacterActionClassifier.isWaving("He is waving goodbye"))
+        assertTrue(CharacterActionClassifier.isTalking("Usne jawab diya"))
+        assertTrue(CharacterActionClassifier.isTalking("She is speaking"))
+        assertFalse(CharacterActionClassifier.isRunning("He sat quietly"))
+        assertFalse(CharacterActionClassifier.isWalking("He is dancing"))
+    }
 }
