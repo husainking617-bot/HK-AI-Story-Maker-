@@ -262,7 +262,7 @@ private fun buildOfflineStory(topic: String, language: String, genre: String, du
     }
     return baseScenes.mapIndexed { index, line ->
         val extra = expansionBanks.take(targetMinutes - 2).joinToString(" ") { bank -> bank[index] }
-        "$line \${details[index]} $extra".trim()
+        "$line ${details[index]} $extra".trim()
     }
 }
 
