@@ -90,6 +90,10 @@ internal object OfflineCharacterAnimator {
         val isWaving = listOf("haath hil", "hath hil", "alvida", "bye", "wave", "waved", "waving", "salaam kiya", "हाथ हिल", "अलविदा", "ہاتھ ہلایا").any { actionText.contains(it) }
         val isTalking = listOf("bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya", "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی").any { actionText.contains(it) }
         val isLooking = listOf("dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar", "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا").any { actionText.contains(it) }
+        val isHappy = listOf("khush", "muskur", "hansa", "hansi", "happy", "smiled", "smiling", "laughed", "خوش", "مسکر", "ہنسا", "हँस", "मुस्कुर").any { actionText.contains(it) }
+        val isSad = listOf("udaas", "roya", "royi", "rote", "sad", "crying", "cried", "wept", "غمگین", "رویا", "اداس", "उदास", "रोया", "रोई").any { actionText.contains(it) }
+        val isAngry = listOf("gussa", "naraz", "chillaya", "angry", "furious", "shouted", "غصہ", "ناراض", "چیخ", "गुस्सा", "नाराज़", "चिल्ला").any { actionText.contains(it) }
+        val isSurprised = listOf("hairan", "chonk", "surprised", "astonished", "shocked", "حیران", "چونک", "हैरान", "चौंक").any { actionText.contains(it) }
         val bounce = if (isSitting) sin(phase) * 2f else if (isRunning) kotlin.math.abs(sin(phase)) * 17f else sin(phase) * 7f
         val stride = if (isRunning) cos(phase) * 76f else if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
         val cx = 835f
@@ -236,14 +240,25 @@ internal object OfflineCharacterAnimator {
         }
         p.color = Color.rgb(55, 34, 29)
         p.strokeWidth = 8f
-        canvas.drawLine(cx - 48f + faceX, headY - 18f, cx - 18f + faceX, headY - 22f, p)
-        canvas.drawLine(cx + 18f + faceX, headY - 22f, cx + 48f + faceX, headY - 18f, p)
+        val browTilt = if (isAngry) 12f else if (isSad) -9f else if (isSurprised) -13f else 0f
+        canvas.drawLine(cx - 48f + faceX, headY - 18f + browTilt, cx - 18f + faceX, headY - 22f, p)
+        canvas.drawLine(cx + 18f + faceX, headY - 22f, cx + 48f + faceX, headY - 18f + browTilt, p)
 
         // Keep the mouth closed for non-speaking actions; animate only when
         // the scene narration explicitly describes dialogue (visual cue, not audio lip-sync).
         p.style = Paint.Style.FILL
         p.color = Color.rgb(112, 42, 43)
-        if (isTalking && pose % 2 == 0) {
+        if (isSurprised) {
+            canvas.drawOval(RectF(cx - 12f + faceX, headY + 38f, cx + 12f + faceX, headY + 67f), p)
+        } else if (isSad) {
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 6f
+            canvas.drawArc(RectF(cx - 22f + faceX, headY + 48f, cx + 22f + faceX, headY + 75f), 190f, 160f, false, p)
+        } else if (isHappy) {
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 7f
+            canvas.drawArc(RectF(cx - 28f + faceX, headY + 30f, cx + 28f + faceX, headY + 70f), 15f, 150f, false, p)
+        } else if (isTalking && pose % 2 == 0) {
             canvas.drawOval(RectF(cx - 17f + faceX, headY + 38f, cx + 17f + faceX, headY + 61f), p)
         } else {
             p.style = Paint.Style.STROKE
