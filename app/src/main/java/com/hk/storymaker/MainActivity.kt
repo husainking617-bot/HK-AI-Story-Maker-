@@ -1055,6 +1055,62 @@ fun StoryMakerScreen() {
                     "Free server par scene images ek-ek karke banti hain; har image ke baad cooldown ho sakta hai. App khula rakhein.",
                     style = MaterialTheme.typography.bodySmall
                 )
+                OutlinedButton(
+                    onClick = {
+                        if (!exporting && scenes.any { it.text.isNotBlank() }) {
+                            scope.launch {
+                                exporting = true
+                                val snapshot = scenes
+                                var completed = 0
+                                var failedScene = 0
+                                for ((sceneIndex, scene) in snapshot.withIndex()) {
+                                    if (scene.text.isBlank()) continue
+                                    status = "Wan 2.2 AI video: Scene ${sceneIndex + 1} generate ho raha hai. Free GPU queue mein wait ho sakta hai..."
+                                    val result = withContext(Dispatchers.IO) {
+                                        try {
+                                            val image = scene.image ?: FreeAiSceneImageGenerator.generate(
+                                                context,
+                                                SceneDirectorInstruction.visualText(scene.text, directorInstruction, sceneIndex + 1),
+                                                sceneIndex + 1
+                                            )
+                                            val prompt = SceneMotionPromptBuilder.build(scene.text, sceneIndex, directorInstruction)
+                                            val video = WanImageToVideoClient.generate(context, image, prompt)
+                                            Result.success(Pair(image, video))
+                                        } catch (error: Exception) {
+                                            Result.failure<Pair<Uri, File>>(error)
+                                        }
+                                    }
+                                    val generated = result.getOrNull()
+                                    if (generated == null) {
+                                        failedScene = sceneIndex + 1
+                                        status = "Scene $failedScene par ruk gaya: ${result.exceptionOrNull()?.message ?: "free AI service unavailable"}. Pehle ke ready videos safe hain."
+                                        break
+                                    }
+                                    val (image, video) = generated
+                                    val videoUri = Uri.fromFile(video)
+                                    scenes = scenes.map {
+                                        if (it.id == scene.id) it.copy(image = image, video = videoUri) else it
+                                    }
+                                    completed++
+                                    status = "Scene ${sceneIndex + 1} ready. ${completed} AI videos complete."
+                                }
+                                exporting = false
+                                val total = snapshot.count { it.text.isNotBlank() }
+                                if (failedScene == 0 && completed == total) {
+                                    status = "Sabhi $completed scenes ke AI videos ready hain. Ab final MP4 export kar sakte ho."
+                                } else if (completed > 0 && failedScene == 0) {
+                                    status = "$completed AI scene videos ready."
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting && scenes.any { it.text.isNotBlank() }
+                ) { Text("Generate AI videos for all scenes (Wan 2.2)") }
+                Text(
+                    "Har scene ka short AI video alag generate hoga. Free GPU quota/queue ki wajah se kuch scenes fail ho sakte hain; ready scenes save rahenge. App khula rakhein.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Text("Scenes (${scenes.size})", style = MaterialTheme.typography.titleLarge)
                 scenes.forEachIndexed { index, scene ->
                     Card(Modifier.fillMaxWidth()) {
