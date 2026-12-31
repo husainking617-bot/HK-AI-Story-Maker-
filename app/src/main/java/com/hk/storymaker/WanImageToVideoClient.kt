@@ -9,6 +9,7 @@ import java.io.File
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.UUID
 
 /** Best-effort REST client for the public Wan 2.2 Gradio image-to-video Space. */
@@ -101,13 +102,15 @@ internal object WanImageToVideoClient {
 
     internal fun findVideoUrl(result: JSONArray): String? = locateVideo(result)
 
+    private fun encodePath(path: String): String = URLEncoder.encode(path, "UTF-8").replace("+", "%20")
+
     internal fun locateVideo(value: Any?): String? {
         when (value) {
             is JSONObject -> {
                 val directUrl = value.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }
                 if (directUrl != null) return directUrl
                 val directPath = value.optString("path").takeIf { it.isNotBlank() && it != "null" }
-                if (directPath != null) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
+                if (directPath != null) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${encodePath(directPath)}"
                 val keys = value.keys()
                 while (keys.hasNext()) {
                     val nested = locateVideo(value.opt(keys.next()))
@@ -122,7 +125,7 @@ internal object WanImageToVideoClient {
                 val directUrl = value["url"] as? String
                 if (directUrl != null && (directUrl.startsWith("http://") || directUrl.startsWith("https://"))) return directUrl
                 val directPath = value["path"] as? String
-                if (!directPath.isNullOrBlank()) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
+                if (!directPath.isNullOrBlank()) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${encodePath(directPath)}"
                 for (nestedValue in value.values) {
                     val nested = locateVideo(nestedValue)
                     if (nested != null) return nested
