@@ -21,11 +21,11 @@ internal object WanImageToVideoClient {
         val data = JSONArray().apply {
             put(JSONObject().put("path", uploadedPath).put("meta", JSONObject().put("_type", "gradio.FileData")))
             put(motionPrompt)
-            put(steps.coerceIn(1, 8))
             put(NEGATIVE)
             put(durationSeconds.coerceIn(0.5, 5.0))
             put(1.0)
             put(1.0)
+            put(steps.coerceIn(1, 8))
             put(42)
             put(true)
         }
