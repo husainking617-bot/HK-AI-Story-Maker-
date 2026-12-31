@@ -6,6 +6,11 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.graphics.Color
+import android.text.SpannableString
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.AbsoluteSizeSpan
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +31,9 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.Effects
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.TextOverlay
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -33,6 +41,21 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
+
+private class SceneCaptionOverlay(
+    private val scenes: List<StoryScene>,
+    private val sceneDurationUs: Long
+) : TextOverlay() {
+    override fun getText(presentationTimeUs: Long): SpannableString {
+        val index = (presentationTimeUs / sceneDurationUs).toInt().coerceIn(0, scenes.lastIndex)
+        val caption = scenes[index].text.trim().take(180)
+        return SpannableString(caption).apply {
+            setSpan(ForegroundColorSpan(Color.WHITE), 0, length, 0)
+            setSpan(BackgroundColorSpan(Color.argb(190, 0, 0, 0)), 0, length, 0)
+            setSpan(AbsoluteSizeSpan(42), 0, length, 0)
+        }
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,6 +156,7 @@ fun StoryMakerScreen() {
     var storyGenre by remember { mutableStateOf("Motivation") }
     var voiceGender by remember { mutableStateOf("Male") }
     var voiceSpeed by remember { mutableFloatStateOf(1.0f) }
+    var captionsEnabled by remember { mutableStateOf(true) }
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
@@ -303,12 +327,21 @@ fun StoryMakerScreen() {
                 else -> 120_000L
             }
             val eachMs = totalMs / chosen.size
+            val captionOverlay = SceneCaptionOverlay(chosen, eachMs * 1000L)
+            val videoEffects = if (captionsEnabled) {
+                Effects(emptyList(), listOf(OverlayEffect(listOf(captionOverlay))))
+            } else {
+                Effects(emptyList(), emptyList())
+            }
             val videoItems = chosen.map { scene ->
                 val mediaItem = MediaItem.Builder()
                     .setUri(scene.image!!)
                     .setImageDurationMs(eachMs)
                     .build()
-                EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
+                EditedMediaItem.Builder(mediaItem)
+                    .setFrameRate(30)
+                    .setEffects(videoEffects)
+                    .build()
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
@@ -439,6 +472,16 @@ fun StoryMakerScreen() {
                     listOf("2 minutes", "3 minutes", "5 minutes").forEach { item ->
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Auto captions in video", style = MaterialTheme.typography.titleMedium)
+                        Text("Har scene ka text video par dikhega.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = captionsEnabled, onCheckedChange = { captionsEnabled = it }, enabled = !exporting)
                 }
                 Text("Background music", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
