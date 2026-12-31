@@ -37,12 +37,76 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+private fun buildOfflineStory(topic: String, language: String, genre: String): List<String> {
+    val subject = topic.trim().ifBlank { "ek aam insaan ka bada sapna" }
+    val hi = when (genre) {
+        "Adventure" -> listOf(
+            "Ek din $subject ke safar ki shuruaat ek ajeeb paigham se hui.",
+            "Usne himmat karke anjaan raaste par pehla qadam rakha.",
+            "Raaste mein use mushkilein aur naye raaz mile.",
+            "Ek mushkil mod par uske saathi ne uska saath chhod diya.",
+            "Usne ghabrane ke bajaye soch samajh kar naya raasta chuna.",
+            "Aakhir use woh nishani mili jiska woh kab se intezar kar raha tha.",
+            "Lekin asli imtihan abhi baaki tha; use doosron ki madad karni thi.",
+            "Usne himmat aur samajhdari se sabko mehfooz nikala aur ek nayi seekh paayi."
+        )
+        "Mystery" -> listOf(
+            "$subject ke aas paas har raat ek ajeeb waqia hone laga.",
+            "Ek din use darwaze ke paas ek purana khat mila.",
+            "Khat mein ek paheli aur ek chhupa hua ishara tha.",
+            "Usne har nishani ko dhyan se jodna shuru kiya.",
+            "Logon ne use rokne ki koshish ki, lekin usne sach jaanne ka faisla kiya.",
+            "Aakhri nishani use ek purani jagah tak le gayi.",
+            "Wahan jo raaz khula, woh uski soch se bilkul alag tha.",
+            "Sach saamne aaya to sabki galatfehmi door ho gayi."
+        )
+        "Family" -> listOf(
+            "$subject ek chhote se ghar mein rehne wale parivaar ki kahani hai.",
+            "Ghar mein pareshani thi, lekin sab ek doosre ka hausla badhate the.",
+            "Ek din achanak unke saamne ek badi mushkil aa khadi hui.",
+            "Har shakhs ne apni taraf se madad karne ka faisla kiya.",
+            "Chhoti chhoti koshishon se unki umeed dobara jagne lagi.",
+            "Unhone milkar mushkil ka hal dhoond nikala.",
+            "Us din sabko samajh aaya ke ek doosre ka saath kitna zaroori hai.",
+            "Parivaar ne seekha ke mohabbat, sabr aur ekta sabse badi taqat hain."
+        )
+        else -> listOf(
+            "$subject ek aise ladke ki kahani hai jiske paas paisa kam tha, lekin sapne bade the.",
+            "Log uski haalat dekh kar uska mazaak banate, magar woh chup chaap mehnat karta raha.",
+            "Har subah woh jaldi uthta aur apne maqsad ke liye ek naya qadam badhata.",
+            "Kai baar nakaami mili aur uska hausla tootne laga.",
+            "Uski maa ne use samjhaya ke kamyabi waqt aur sabr maangti hai.",
+            "Usne apni galtiyon se seekha aur pehle se zyada mehnat shuru kar di.",
+            "Dheere dheere uski koshish rang laayi aur log uski izzat karne lage.",
+            "Usne sabko bataya ke halaat nahi, insaan ki himmat uska mustaqbil banati hai."
+        )
+    }
+    if (language == "English") {
+        return hi.map { line ->
+            line.replace("Ek din", "One day").replace("Usne", "He").replace("uski", "his")
+                .replace("mushkil", "challenge").replace("mehnat", "hard work")
+                .replace("kamyabi", "success").replace("kahani", "story")
+        }
+    }
+    if (language == "Urdu") {
+        return hi.map { line ->
+            line.replace("Ek din", "ایک دن").replace("Usne", "اس نے")
+                .replace("kahani", "کہانی").replace("mehnat", "محنت")
+                .replace("kamyabi", "کامیابی")
+        }
+    }
+    return hi
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 fun StoryMakerScreen() {
     var language by remember { mutableStateOf("Hindi") }
     var style by remember { mutableStateOf("Cartoon") }
     var duration by remember { mutableStateOf("2 minutes") }
+    var storyTopic by remember { mutableStateOf("") }
+    var storyGenre by remember { mutableStateOf("Motivation") }
     var voiceGender by remember { mutableStateOf("Male") }
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
@@ -212,6 +276,32 @@ fun StoryMakerScreen() {
             ) {
                 Text("H.K AI Story Maker", style = MaterialTheme.typography.headlineMedium)
                 Text("Story studio • Auto scenes • Voice selection • MP4 export")
+                Text("Smart Story Builder", style = MaterialTheme.typography.titleLarge)
+                Text("Topic likho aur ek complete scene-wise story banao. Ye offline template builder hai; internet AI generation nahi.")
+                OutlinedTextField(
+                    value = storyTopic,
+                    onValueChange = { storyTopic = it },
+                    label = { Text("Story ka topic / hero / idea") },
+                    placeholder = { Text("Misal: gareeb ladka jo mehnat se kamyab hota hai") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2
+                )
+                Text("Story type", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Motivation", "Adventure", "Mystery", "Family").forEach { item ->
+                        FilterChip(selected = storyGenre == item, onClick = { storyGenre = item }, label = { Text(item) })
+                    }
+                }
+                Button(
+                    onClick = {
+                        val generated = buildOfflineStory(storyTopic, language, storyGenre)
+                        scenes = generated.mapIndexed { index, line -> StoryScene(index + 1, line) }
+                        nextId = generated.size + 1
+                        status = "8 story scenes tayyar hain. Ab voice suno ya images lagao."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
+                ) { Text("Create story & scenes") }
                 Text("Language", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Hindi", "Urdu", "English").forEach { item ->
