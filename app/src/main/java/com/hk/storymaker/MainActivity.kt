@@ -975,19 +975,20 @@ fun StoryMakerScreen() {
                                 for ((sceneIndex, scene) in snapshot.withIndex()) {
                                     if (scene.text.isBlank()) continue
                                     status = "AI image ${completed + 1} generate ho rahi hai. Free service ka wait lag sakta hai..."
-                                    val generated = withContext(Dispatchers.IO) {
+                                    val result = withContext(Dispatchers.IO) {
                                         try {
                                             val visual = SceneDirectorInstruction.visualText(scene.text, directorInstruction, sceneIndex + 1)
-                                            FreeAiSceneImageGenerator.generate(context, visual, sceneIndex + 1)
+                                            Result.success(FreeAiSceneImageGenerator.generate(context, visual, sceneIndex + 1))
                                         } catch (error: Exception) {
-                                            status = "Scene ${sceneIndex + 1} image error: ${error.message ?: "service unavailable"}"
-                                            null
+                                            Result.failure<Uri>(error)
                                         }
                                     }
+                                    val generated = result.getOrNull()
                                     if (generated != null) {
                                         scenes = scenes.map { if (it.id == scene.id) it.copy(image = generated) else it }
                                         completed++
                                     } else {
+                                        status = "Scene ${sceneIndex + 1} image error: ${result.exceptionOrNull()?.message ?: "service unavailable"}"
                                         break
                                     }
                                     if (completed < snapshot.count { it.text.isNotBlank() }) {
