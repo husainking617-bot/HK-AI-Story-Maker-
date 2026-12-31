@@ -406,7 +406,7 @@ private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: Fi
 @Composable
 fun StoryMakerScreen() {
     var language by remember { mutableStateOf("Hindi") }
-    var style by remember { mutableStateOf("Cartoon") }
+    var style by remember { mutableStateOf("Cartoon 2D") }
     var duration by remember { mutableStateOf("2 minutes") }
     var storyTopic by remember { mutableStateOf("") }
     var storyGenre by remember { mutableStateOf("Motivation") }
