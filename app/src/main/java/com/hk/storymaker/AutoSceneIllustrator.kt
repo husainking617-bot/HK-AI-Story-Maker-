@@ -23,14 +23,24 @@ internal object AutoSceneIllustrator {
     fun render(context: Context, narration: String, outputDir: File, sceneIndex: Int): Uri {
         outputDir.mkdirs()
         val text = narration.lowercase()
+        // Match more everyday story settings so unrelated scenes do not all fall back to DREAM.
         val kind = when {
+            listOf("barish", "baarish", "rain", "raining", "monsoon", "बारिश", "بارش").any { text.contains(it) } -> "rain"
+            listOf("hospital", "doctor", "nurse", "bimaar", "बीमार", "अस्पताल", "ڈاکٹر").any { text.contains(it) } -> "hospital"
+            listOf("bazaar", "market", "dukaan", "shop", "shopping", "बाजार", "दुकान").any { text.contains(it) } -> "market"
+            listOf("train", "railway", "station", "platform", "रेल", "स्टेशन").any { text.contains(it) } -> "train"
+            listOf("samundar", "sea", "beach", "ocean", "समुद्र", "सागर").any { text.contains(it) } -> "sea"
+            listOf("jungle", "forest", "trees", "पेड़", "जंगल").any { text.contains(it) } -> "forest"
+            listOf("masjid", "mosque", "namaz", "मस्जिद", "نماز").any { text.contains(it) } -> "mosque"
+            listOf("city", "shehar", "शहर", "عمارت").any { text.contains(it) } -> "city"
             listOf("street light", "streetlight", "lamp", "raat", "night", "रात", "چراغ").any { text.contains(it) } -> "street"
             listOf("exam", "result", "imtihan", "imtihaan", "pariksha", "परीक्षा", "نتیجہ").any { text.contains(it) } -> "exam"
             listOf("engineer", "office", "company", "blueprint", "इंजीनियर", "دفتر").any { text.contains(it) } -> "work"
             listOf("ghar", "house", "home", "maa", "mother", "parents", "family", "घर", "माँ", "والدین").any { text.contains(it) } -> "home"
             listOf("school", "study", "padh", "book", "kitaab", "पढ़", "کتاب").any { text.contains(it) } -> "study"
             listOf("gaon", "village", "gareeb", "poor", "mazdoori", "गरीब", "गाँव").any { text.contains(it) } -> "village"
-            else -> listOf("journey", "raasta", "safar", "road", "रास्ता").any { text.contains(it) }.let { if (it) "road" else "dream" }
+            listOf("journey", "raasta", "safar", "road", "रास्ता").any { text.contains(it) } -> "road"
+            else -> "dream"
         }
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
@@ -87,6 +97,47 @@ internal object AutoSceneIllustrator {
                 p.color = Color.rgb(113, 104, 91)
                 val road = Path().apply { moveTo(450f, 720f); lineTo(590f, 390f); lineTo(700f, 390f); lineTo(940f, 720f); close() }; c.drawPath(road, p)
                 p.color = Color.WHITE; c.drawRect(675f, 510f, 692f, 570f, p); c.drawRect(710f, 620f, 730f, 680f, p)
+            }
+            "rain" -> {
+                p.color = Color.rgb(50, 75, 105); c.drawRect(0f, 470f, W.toFloat(), H.toFloat(), p)
+                p.color = Color.rgb(105, 125, 145)
+                for (i in 0..24) { val x = ((i * 173 + sceneIndex * 47) % W).toFloat(); c.drawLine(x, 90f + (i % 5) * 35f, x - 35f, 260f + (i % 5) * 35f, p) }
+                p.color = Color.rgb(70, 83, 99); c.drawRoundRect(RectF(390f, 360f, 880f, 600f), 20f, 20f, p)
+                p.color = Color.rgb(220, 190, 110); c.drawRect(470f, 410f, 570f, 500f, p); c.drawRect(690f, 410f, 790f, 500f, p)
+            }
+            "hospital" -> {
+                p.color = Color.rgb(225, 235, 240); c.drawRect(180f, 130f, 1100f, 590f, p)
+                p.color = Color.rgb(55, 135, 175); c.drawRect(180f, 130f, 1100f, 220f, p)
+                p.color = Color.WHITE; c.drawRect(590f, 270f, 690f, 440f, p); c.drawRect(555f, 305f, 725f, 405f, p)
+                p.color = Color.rgb(205, 55, 65); c.drawRect(625f, 285f, 655f, 425f, p); c.drawRect(575f, 340f, 705f, 370f, p)
+            }
+            "market" -> {
+                p.color = Color.rgb(180, 90, 65); c.drawRect(120f, 330f, 1160f, 600f, p)
+                for (i in 0..3) { val x = 170f + i * 245f; p.color = intArrayOf(Color.rgb(225,150,70), Color.rgb(65,145,125), Color.rgb(190,80,90), Color.rgb(75,115,175))[i]; c.drawRect(x, 385f, x + 190f, 575f, p); c.color = Color.rgb(245,225,185); c.drawRect(x - 12f, 350f, x + 202f, 390f, p) }
+            }
+            "train" -> {
+                p.color = Color.rgb(70, 80, 95); c.drawRect(0f, 560f, W.toFloat(), 590f, p)
+                p.color = Color.rgb(220, 225, 230); c.drawRoundRect(RectF(240f, 320f, 1080f, 555f), 35f, 35f, p)
+                p.color = Color.rgb(50, 105, 155); c.drawRect(300f, 355f, 1010f, 455f, p)
+                p.color = Color.WHITE; for (i in 0..4) c.drawRect(330f + i * 135f, 370f, 425f + i * 135f, 440f, p)
+                p.color = Color.rgb(45, 50, 60); c.drawCircle(420f, 555f, 48f, p); c.drawCircle(900f, 555f, 48f, p)
+            }
+            "sea" -> {
+                p.color = Color.rgb(35, 125, 175); c.drawRect(0f, 390f, W.toFloat(), H.toFloat(), p)
+                p.color = Color.rgb(185, 225, 235); for (i in 0..5) c.drawLine(0f, 430f + i * 42f, W.toFloat(), 430f + i * 42f, p)
+                p.color = Color.rgb(235, 205, 145); c.drawRect(0f, 590f, W.toFloat(), H.toFloat(), p)
+            }
+            "forest" -> {
+                for (i in 0..8) { val x = 70f + i * 145f; p.color = Color.rgb(75, 65, 45); c.drawRect(x, 300f, x + 28f, 620f, p); p.color = Color.rgb(35 + (i % 3) * 12, 105, 68); c.drawCircle(x + 14f, 300f, 100f, p) }
+            }
+            "mosque" -> {
+                p.color = Color.rgb(225, 220, 195); c.drawRect(260f, 330f, 1020f, 610f, p)
+                p.color = Color.rgb(50, 125, 115); c.drawArc(RectF(470f, 150f, 810f, 490f), 180f, 180f, true, p)
+                p.color = Color.rgb(235, 220, 170); c.drawRect(170f, 180f, 220f, 600f, p); c.drawCircle(195f, 165f, 42f, p)
+                p.color = Color.rgb(50, 125, 115); c.drawRect(580f, 400f, 700f, 610f, p)
+            }
+            "city" -> {
+                for (i in 0..5) { val x = 35f + i * 205f; val top = 190f + (i % 3) * 55f; p.color = Color.rgb(55 + i * 12, 80 + i * 7, 115 + i * 8); c.drawRect(x, top, x + 160f, 590f, p); p.color = Color.rgb(245, 215, 130); for (j in 0..3) c.drawRect(x + 25f + (j % 2) * 65f, top + 35f + (j / 2) * 80f, x + 55f + (j % 2) * 65f, top + 65f + (j / 2) * 80f, p) }
             }
             else -> {
                 p.color = Color.rgb(255, 232, 160); c.drawCircle(640f, 340f, 155f, p)
