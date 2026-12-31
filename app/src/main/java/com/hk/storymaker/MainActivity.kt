@@ -248,6 +248,7 @@ fun StoryMakerScreen() {
         }
         if (matchingVoice != null) engine.voice = matchingVoice
         engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)
+        engine.setSpeechRate(voiceSpeed)
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             status = "$language voice phone mein available nahi. TTS voice install karein."
             return
@@ -520,7 +521,8 @@ fun StoryMakerScreen() {
                                 onValueChange = { value -> scenes = scenes.map { if (it.id == scene.id) it.copy(text = value) else it } },
                                 label = { Text("Is scene mein kya hoga?") },
                                 modifier = Modifier.fillMaxWidth(),
-                                minLines = 3
+                                minLines = 3,
+                                enabled = !exporting
                             )
                             Text(if (scene.image == null) "Image: abhi nahi lagi" else "Image attached")
                             if (scene.image != null) {
@@ -530,8 +532,8 @@ fun StoryMakerScreen() {
                                 ) { Text("Remove image") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch(arrayOf("image/*")) }) { Text("Add image") }
-                                OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank()) { Text("Play voice") }
+                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch(arrayOf("image/*")) }, enabled = !exporting) { Text("Add image") }
+                                OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank() && !exporting) { Text("Play voice") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
@@ -567,7 +569,7 @@ fun StoryMakerScreen() {
                                 ) { Text("Duplicate") }
                             }
                             if (scenes.size > 1) {
-                                TextButton(onClick = { scenes = scenes.filterNot { it.id == scene.id } }) { Text("Remove scene") }
+                                TextButton(onClick = { scenes = scenes.filterNot { it.id == scene.id } }, enabled = !exporting) { Text("Remove scene") }
                             }
                         }
                     }
