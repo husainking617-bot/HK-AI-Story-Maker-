@@ -671,18 +671,6 @@ fun StoryMakerScreen() {
                     val visualSceneText = SceneDirectorInstruction.visualText(
                         scene.text, directorInstruction, index + 1
                     )
-                    val sceneVisual = scene.image ?: AutoSceneIllustrator.render(
-                        context, visualSceneText, animationDir, index
-                    )
-                    val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                        context, sceneVisual, animationDir, index, style, visualSceneText
-                    )
-                    val transitionFrames = previousSceneLastFrame?.let { previous ->
-                        OfflineCharacterAnimator.blendSceneTransitionFrames(
-                            context, previous, poseFrames, animationDir, index
-                        )
-                    } ?: poseFrames
-                    previousSceneLastFrame = poseFrames.lastOrNull()
                     if (scene.video != null) {
                         val aiVideoEffects = if (captionsEnabled) {
                             Effects(
@@ -697,8 +685,21 @@ fun StoryMakerScreen() {
                                 .setEffects(aiVideoEffects)
                                 .build()
                         )
+                        previousSceneLastFrame = null
                         return@forEachIndexed
                     }
+                    val sceneVisual = scene.image ?: AutoSceneIllustrator.render(
+                        context, visualSceneText, animationDir, index
+                    )
+                    val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
+                        context, sceneVisual, animationDir, index, style, visualSceneText
+                    )
+                    val transitionFrames = previousSceneLastFrame?.let { previous ->
+                        OfflineCharacterAnimator.blendSceneTransitionFrames(
+                            context, previous, poseFrames, animationDir, index
+                        )
+                    } ?: poseFrames
+                    previousSceneLastFrame = poseFrames.lastOrNull()
                     var remainingMs = narrationDurationsMs[index]
                     var frameIndex = 0
                     while (remainingMs > 0) {
