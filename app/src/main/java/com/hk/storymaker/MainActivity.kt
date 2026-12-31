@@ -541,10 +541,6 @@ fun StoryMakerScreen() {
             status = "Story mein abhi $totalWords words hain. ${duration} ke voiceover ke liye kam se kam lagbhag $minimumWords words likho; phir MP4 export karo."
             return
         }
-        if (chosen.any { it.image == null }) {
-            status = "Ek image sabhi scenes par lagao, ya har scene mein alag image chuno."
-            return
-        }
         if (exporting) return
         val engine = tts
         if (engine == null || !voiceReady) {
@@ -613,9 +609,12 @@ fun StoryMakerScreen() {
             val videoItems = mutableListOf<EditedMediaItem>()
             try {
                 chosen.forEachIndexed { index, scene ->
+                    val sceneVisual = scene.image ?: AutoSceneIllustrator.render(
+                        context, scene.text, animationDir, index
+                    )
                     val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                    context, scene.image!!, animationDir, index, style
-                )
+                        context, sceneVisual, animationDir, index, style
+                    )
                 var remainingMs = narrationDurationsMs[index]
                 var frameIndex = 0
                 while (remainingMs > 0) {
@@ -732,7 +731,7 @@ fun StoryMakerScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("H.K AI Story Maker", style = MaterialTheme.typography.headlineMedium)
-                Text("Story studio • Auto scenes • Voice selection • MP4 export")
+                Text("Story studio • Auto Visuals • Voice-synced scenes • MP4 export")
                 Text("Smart Story Builder", style = MaterialTheme.typography.titleLarge)
                 Text("Topic likho aur ek complete scene-wise story banao. Ye offline template builder hai; internet AI generation nahi.")
                 OutlinedTextField(
@@ -871,7 +870,7 @@ fun StoryMakerScreen() {
                                 minLines = 3,
                                 enabled = !exporting
                             )
-                            Text(if (scene.image == null) "Image: abhi nahi lagi" else "Image attached")
+                            Text(if (scene.image == null) "Visual: app khud scene banayega" else "Visual: tumhari selected image")
                             if (scene.image != null) {
                                 TextButton(
                                     onClick = { scenes = scenes.map { if (it.id == scene.id) it.copy(image = null) else it } },
@@ -879,7 +878,7 @@ fun StoryMakerScreen() {
                                 ) { Text("Remove image") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch(arrayOf("image/*")) }, enabled = !exporting) { Text("Add image") }
+                                OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch(arrayOf("image/*")) }, enabled = !exporting) { Text("Optional image") }
                                 OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank() && !exporting) { Text("Play voice") }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -929,7 +928,7 @@ fun StoryMakerScreen() {
                         else {
                             scenes = parts.mapIndexed { index, part -> StoryScene(index + 1, part) }
                             nextId = parts.size + 1
-                            status = "${parts.size} scenes automatically ban gaye. Har scene mein image add karo."
+                            status = "${parts.size} scenes ban gaye. Export par har scene ka visual automatically banega."
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -958,7 +957,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Voiceover phone ke installed Android TTS se locally banta hai. Export mein har selected scene image ke upar selected style ke mutabiq animated character poses sequence hote hain, saath mein captions aur optional music. Ye procedural 2D motion hai; AI-generated 3D character animation nahi.",
+                    "Voiceover phone ke installed Android TTS se locally banta hai. Image na dene par app story ke lafzon se scene-wise illustrated backgrounds khud banata hai aur har scene ko uske voiceover duration ke saath dikhata hai. Ye free offline 2D illustration + motion hai; cinematic AI 3D video nahi.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
