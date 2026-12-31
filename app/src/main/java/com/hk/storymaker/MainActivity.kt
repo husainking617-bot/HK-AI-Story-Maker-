@@ -413,7 +413,11 @@ fun StoryMakerScreen() {
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        var pendingUri: Uri? = null
                         try {
+                            if (!output.exists() || output.length() == 0L) {
+                                throw IllegalStateException("Exported MP4 file khaali ya missing hai.")
+                            }
                             val values = ContentValues().apply {
                                 put(MediaStore.Video.Media.DISPLAY_NAME, "HK_Story_${System.currentTimeMillis()}.mp4")
                                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -422,17 +426,22 @@ fun StoryMakerScreen() {
                             }
                             val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
                                 ?: throw IllegalStateException("Gallery mein file save nahi ho saki.")
+                            pendingUri = uri
                             context.contentResolver.openOutputStream(uri)?.use { sink ->
                                 output.inputStream().use { source -> source.copyTo(sink) }
                             } ?: throw IllegalStateException("Video file write nahi hui.")
                             values.clear()
                             values.put(MediaStore.Video.Media.IS_PENDING, 0)
-                            context.contentResolver.update(uri, values, null, null)
+                            val updated = context.contentResolver.update(uri, values, null, null)
+                            if (updated <= 0) throw IllegalStateException("Gallery video publish nahi ho saki.")
+                            pendingUri = null
                             output.delete()
                             narrationDir.deleteRecursively()
                             exporting = false
                             status = "MP4 ready! Voiceover aur selected music ke saath Gallery > Movies > HK Story Maker mein save ho gayi."
                         } catch (e: Exception) {
+                            pendingUri?.let { try { context.contentResolver.delete(it, null, null) } catch (_: Exception) { } }
+                            output.delete()
                             exporting = false
                             status = "Video bana, lekin Gallery save error: ${e.message}"
                             narrationDir.deleteRecursively()
