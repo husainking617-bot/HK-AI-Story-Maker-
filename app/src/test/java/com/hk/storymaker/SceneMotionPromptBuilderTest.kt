@@ -25,4 +25,16 @@ class SceneMotionPromptBuilderTest {
         assertTrue(prompt.contains("subtle natural breathing"))
         assertTrue(prompt.contains("do not add people, objects"))
     }
+
+    @Test
+    fun directorInstructionIsIncludedAsVisualGuidance() {
+        val prompt = SceneMotionPromptBuilder.build(
+            "The boy is running toward the gate.",
+            0,
+            "Scene 1 mein raat aur baarish ka mahaul rakho"
+        )
+        assertTrue(prompt.contains("Director visual instruction"))
+        assertTrue(prompt.contains("raat aur baarish"))
+        assertTrue(prompt.contains("keeping the narrated action unchanged"))
+    }
 }
