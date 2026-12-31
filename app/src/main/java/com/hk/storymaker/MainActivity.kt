@@ -874,11 +874,11 @@ fun StoryMakerScreen() {
                 }
                 Text("Visual style", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Cartoon 2D", "Cinematic 3D-look").forEach { item ->
+                    listOf("Cartoon 2D").forEach { item ->
                         FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
                     }
                 }
-                Text("Note: Cartoon 2D ya cinematic 3D-look animation choose karein. Ye offline drawn animation hai, asli AI 3D model generation nahi.", style = MaterialTheme.typography.bodySmall)
+                Text("AI scene images internet se generate hoti hain (free shared service; availability/limits change ho sakte hain). Character motion abhi offline 2D hai.", style = MaterialTheme.typography.bodySmall)
                 Text("Online AI video generator (free shared GPU)", style = MaterialTheme.typography.titleMedium)
                 Text("Internet se Wan 2.2 AI video generator khulega. Free account par ZeroGPU ki daily limit aur waiting queue hoti hai; ye short clips banata hai, poori 2–5 minute film ek baar mein nahi.", style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(
@@ -979,6 +979,28 @@ fun StoryMakerScreen() {
                                 enabled = !exporting
                             )
                             Text(if (scene.image == null) "Visual: app khud scene banayega" else "Visual: tumhari selected image")
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        status = "Scene ${index + 1} ki AI image generate ho rahi hai. Free server busy ho sakta hai..."
+                                        val generated = withContext(Dispatchers.IO) {
+                                            try {
+                                                val prompt = SceneDirectorInstruction.visualText(scene.text, directorInstruction, index + 1)
+                                                FreeAiSceneImageGenerator.generate(context, prompt, index + 1)
+                                            } catch (error: Exception) {
+                                                status = "AI image error: ${error.message ?: "service unavailable"}"
+                                                null
+                                            }
+                                        }
+                                        if (generated != null) {
+                                            scenes = scenes.map { if (it.id == scene.id) it.copy(image = generated) else it }
+                                            status = "Scene ${index + 1} ki AI image ready. Ab Preview scene ya MP4 export mein use hogi."
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = scene.text.isNotBlank() && !exporting
+                            ) { Text("Generate real AI image (free server)") }
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
