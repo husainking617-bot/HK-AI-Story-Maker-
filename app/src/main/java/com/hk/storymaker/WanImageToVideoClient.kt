@@ -32,9 +32,7 @@ internal object WanImageToVideoClient {
         val eventId = postJson("$HOST/gradio_api/call/generate_video", JSONObject().put("data", data))
             .optString("event_id").ifBlank { throw IllegalStateException("Wan server ne event ID nahi diya.") }
         val result = readQueuedResult(eventId)
-        val video = result.optJSONObject(0) ?: throw IllegalStateException("Wan server se video result nahi mila.")
-        val videoUrl = video.optString("url").takeIf { it.startsWith("http") }
-            ?: video.optString("path").takeIf { it.isNotBlank() }?.let { "$HOST/gradio_api/file=${Uri.encode(it)}" }
+        val videoUrl = findVideoUrl(result)
             ?: throw IllegalStateException("Wan result mein video download path nahi mila.")
         val dir = File(context.filesDir, "wan_video_clips").apply { mkdirs() }
         val output = File(dir, "scene_${System.currentTimeMillis()}_${UUID.randomUUID()}.mp4")
@@ -99,6 +97,31 @@ internal object WanImageToVideoClient {
             }
             return completed ?: throw IllegalStateException("Wan queue se completed video response nahi mila.")
         } finally { c.disconnect() }
+    }
+
+    internal fun findVideoUrl(result: JSONArray): String? {
+        fun locate(value: Any?): String? {
+            when (value) {
+                is JSONObject -> {
+                    val directUrl = value.optString("url").takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    if (directUrl != null) return directUrl
+                    val directPath = value.optString("path").takeIf { it.isNotBlank() && it != "null" }
+                    if (directPath != null) return if (directPath.startsWith("http://") || directPath.startsWith("https://")) directPath else "$HOST/gradio_api/file=${Uri.encode(directPath)}"
+                    val keys = value.keys()
+                    while (keys.hasNext()) {
+                        val nested = locate(value.opt(keys.next()))
+                        if (nested != null) return nested
+                    }
+                }
+                is JSONArray -> for (i in 0 until value.length()) {
+                    val nested = locate(value.opt(i))
+                    if (nested != null) return nested
+                }
+                is String -> if (value.startsWith("http://") || value.startsWith("https://")) return value
+            }
+            return null
+        }
+        return locate(result)
     }
 
     private fun download(url: String, file: File) {
