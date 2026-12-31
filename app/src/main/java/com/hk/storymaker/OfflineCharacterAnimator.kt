@@ -86,7 +86,10 @@ internal object OfflineCharacterAnimator {
         val actionText = narration.lowercase()
         val isSitting = listOf("baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui", "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی").any { actionText.contains(it) }
         val isRunning = listOf("dauda", "daudi", "daud raha", "daudti", "bhaaga", "bhaagi", "running", "sprinting", "दौड़", "भागा", "دوڑ", "بھاگا").any { actionText.contains(it) }
-        val isWalking = !isRunning && listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "walking", "walked", "walks", "चल", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
+        val isJumping = listOf("kooda", "koodi", "chhalang", "jumped", "jumping", "leapt", "hopped", "कूदा", "छलांग", "اچھلا", "چھلانگ").any { actionText.contains(it) }
+        val isDancing = listOf("naacha", "naachi", "dance", "danced", "dancing", "رقص", "ناچا", "नाचा", "नाची").any { actionText.contains(it) }
+        val isPointing = listOf("ishara kiya", "ungli dikh", "pointed", "pointing", "points at", "اشارہ کیا", "انگلی", "इशारा किया", "उंगली").any { actionText.contains(it) }
+        val isWalking = !isRunning && !isJumping && listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "walking", "walked", "walks", "चल", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
         val isWaving = listOf("haath hil", "hath hil", "alvida", "bye", "wave", "waved", "waving", "salaam kiya", "हाथ हिल", "अलविदा", "ہاتھ ہلایا").any { actionText.contains(it) }
         val isTalking = listOf("bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya", "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی").any { actionText.contains(it) }
         val isLooking = listOf("dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar", "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا").any { actionText.contains(it) }
@@ -94,8 +97,21 @@ internal object OfflineCharacterAnimator {
         val isSad = listOf("udaas", "roya", "royi", "rote", "sad", "crying", "cried", "wept", "غمگین", "رویا", "اداس", "उदास", "रोया", "रोई").any { actionText.contains(it) }
         val isAngry = listOf("gussa", "naraz", "chillaya", "angry", "furious", "shouted", "غصہ", "ناراض", "چیخ", "गुस्सा", "नाराज़", "चिल्ला").any { actionText.contains(it) }
         val isSurprised = listOf("hairan", "chonk", "surprised", "astonished", "shocked", "حیران", "چونک", "हैरान", "चौंक").any { actionText.contains(it) }
-        val bounce = if (isSitting) sin(phase) * 2f else if (isRunning) kotlin.math.abs(sin(phase)) * 17f else sin(phase) * 7f
-        val stride = if (isRunning) cos(phase) * 76f else if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
+        val bounce = when {
+            isSitting -> sin(phase) * 2f
+            isJumping -> kotlin.math.abs(sin(phase)) * 42f
+            isRunning -> kotlin.math.abs(sin(phase)) * 17f
+            isDancing -> sin(phase * 2f) * 22f
+            else -> sin(phase) * 7f
+        }
+        val stride = when {
+            isRunning -> cos(phase) * 76f
+            isJumping -> cos(phase) * 92f
+            isDancing -> sin(phase * 2f) * 38f
+            isWalking -> cos(phase) * 42f
+            isSitting -> 0f
+            else -> cos(phase) * 8f
+        }
         val cx = 835f
         val bodyShift = if (isSitting) 38f else 0f
         val headY = 272f + bounce + bodyShift
@@ -169,7 +185,16 @@ internal object OfflineCharacterAnimator {
         p.style = Paint.Style.FILL
 
         // Moving arms: one relaxed arm and one expressive speaking gesture.
-        val gesture = if (isRunning) arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[pose] else if (isWaving) arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[pose] else if (isTalking) arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[pose] else if (isSitting) arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose] else if (isWalking) arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose] else arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+        val gesture = when {
+            isRunning || isJumping -> arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[pose]
+            isWaving -> arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[pose]
+            isPointing -> arrayOf(0.05f, 0.12f, 0.2f, 0.1f, 0.05f, 0.12f, 0.2f, 0.1f)[pose]
+            isDancing -> arrayOf(-0.5f, -1.2f, -1.8f, -1.0f, -0.4f, -1.4f, -1.9f, -0.9f)[pose]
+            isTalking -> arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[pose]
+            isSitting -> arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose]
+            isWalking -> arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose]
+            else -> arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+        }
         val shoulderY = 425f + bounce + bodyShift
         val leftShoulder = cx - 105f
         val rightShoulder = cx + 105f
