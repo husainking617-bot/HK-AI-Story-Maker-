@@ -33,6 +33,14 @@ internal object AutoSceneIllustrator {
             listOf("jungle", "forest", "trees", "पेड़", "जंगल").any { text.contains(it) } -> "forest"
             listOf("masjid", "mosque", "namaz", "मस्जिद", "نماز").any { text.contains(it) } -> "mosque"
             listOf("city", "shehar", "शहर", "عمارت").any { text.contains(it) } -> "city"
+            listOf("airport", "hawai adda", "flight", "plane", "हवाई अड्डा", "ہوائی اڈہ").any { text.contains(it) } -> "airport"
+            listOf("restaurant", "hotel", "cafe", "रेस्टोरेंट", "ہوٹل").any { text.contains(it) } -> "restaurant"
+            listOf("park", "garden", "bagicha", "पार्क", "बगीचा", "باغ").any { text.contains(it) } -> "park"
+            listOf("khet", "farm", "farmer", "fasal", "खेत", "किसान", "کھیت").any { text.contains(it) } -> "farm"
+            listOf("bus", "bus stop", "बस", "بس").any { text.contains(it) } -> "bus"
+            listOf("police", "thana", "पुलिस", "थाना", "پولیس").any { text.contains(it) } -> "police"
+            listOf("shaadi", "wedding", "dulhan", "baraat", "शादी", "दुल्हन", "شادی").any { text.contains(it) } -> "wedding"
+            listOf("library", "bookshelf", "पुस्तकालय", "لائبریری").any { text.contains(it) } -> "library"
             listOf("street light", "streetlight", "lamp", "raat", "night", "रात", "چراغ").any { text.contains(it) } -> "street"
             listOf("exam", "result", "imtihan", "imtihaan", "pariksha", "परीक्षा", "نتیجہ").any { text.contains(it) } -> "exam"
             listOf("engineer", "office", "company", "blueprint", "इंजीनियर", "دفتر").any { text.contains(it) } -> "work"
@@ -138,6 +146,61 @@ internal object AutoSceneIllustrator {
             }
             "city" -> {
                 for (i in 0..5) { val x = 35f + i * 205f; val top = 190f + (i % 3) * 55f; p.color = Color.rgb(55 + i * 12, 80 + i * 7, 115 + i * 8); c.drawRect(x, top, x + 160f, 590f, p); p.color = Color.rgb(245, 215, 130); for (j in 0..3) c.drawRect(x + 25f + (j % 2) * 65f, top + 35f + (j / 2) * 80f, x + 55f + (j % 2) * 65f, top + 65f + (j / 2) * 80f, p) }
+            }
+            "airport" -> {
+                p.color = Color.rgb(225, 235, 240); c.drawRect(90f, 250f, 1190f, 570f, p)
+                p.color = Color.rgb(70, 120, 155); c.drawRect(90f, 250f, 1190f, 325f, p)
+                p.color = Color.WHITE
+                for (i in 0..5) c.drawRect(150f + i * 170f, 360f, 285f + i * 170f, 485f, p)
+                p.color = Color.rgb(190, 195, 200)
+                val plane = Path().apply { moveTo(390f, 170f); lineTo(760f, 210f); lineTo(920f, 175f); lineTo(800f, 245f); lineTo(650f, 255f); lineTo(560f, 210f); close() }
+                c.drawPath(plane, p)
+            }
+            "restaurant" -> {
+                p.color = Color.rgb(115, 65, 48); c.drawRect(160f, 170f, 1120f, 600f, p)
+                p.color = Color.rgb(245, 195, 115); c.drawRect(160f, 170f, 1120f, 250f, p)
+                p.color = Color.rgb(70, 105, 125)
+                for (i in 0..3) c.drawRect(220f + i * 225f, 300f, 390f + i * 225f, 440f, p)
+                p.color = Color.rgb(105, 65, 45); c.drawRoundRect(RectF(390f, 480f, 900f, 535f), 18f, 18f, p)
+            }
+            "park" -> {
+                p.color = Color.rgb(65, 145, 85); c.drawRect(0f, 420f, W.toFloat(), H.toFloat(), p)
+                for (i in 0..5) { val x = 100f + i * 210f; p.color = Color.rgb(95, 65, 42); c.drawRect(x, 330f, x + 25f, 600f, p); p.color = Color.rgb(40, 125, 65); c.drawCircle(x + 10f, 300f, 95f, p) }
+                p.color = Color.rgb(185, 170, 130); c.drawRoundRect(RectF(500f, 500f, 820f, 545f), 14f, 14f, p)
+            }
+            "farm" -> {
+                p.color = Color.rgb(165, 125, 65); c.drawRect(0f, 500f, W.toFloat(), H.toFloat(), p)
+                p.color = Color.rgb(55, 125, 65)
+                for (i in 0..9) c.drawLine(i * 140f, 510f, i * 140f + 90f, 710f, p)
+                p.color = Color.rgb(180, 75, 45)
+                val barn = Path().apply { moveTo(430f, 430f); lineTo(650f, 270f); lineTo(870f, 430f); close() }; c.drawPath(barn, p)
+                c.drawRect(475f, 430f, 825f, 610f, p)
+            }
+            "bus" -> {
+                p.color = Color.rgb(230, 185, 65); c.drawRoundRect(RectF(230f, 310f, 1060f, 560f), 45f, 45f, p)
+                p.color = Color.rgb(80, 145, 180)
+                for (i in 0..4) c.drawRect(300f + i * 140f, 345f, 410f + i * 140f, 435f, p)
+                p.color = Color.rgb(35, 40, 48); c.drawCircle(400f, 560f, 48f, p); c.drawCircle(890f, 560f, 48f, p)
+            }
+            "police" -> {
+                p.color = Color.rgb(205, 220, 230); c.drawRect(210f, 180f, 1070f, 600f, p)
+                p.color = Color.rgb(35, 70, 110); c.drawRect(210f, 180f, 1070f, 275f, p)
+                p.color = Color.WHITE; c.drawRect(570f, 330f, 710f, 600f, p)
+                p.color = Color.rgb(190, 65, 55); c.drawCircle(640f, 300f, 28f, p)
+            }
+            "wedding" -> {
+                p.color = Color.rgb(155, 65, 105); c.drawRect(120f, 170f, 1160f, 600f, p)
+                p.color = Color.rgb(245, 205, 135)
+                for (i in 0..5) c.drawCircle(200f + i * 175f, 205f, 38f, p)
+                p.color = Color.rgb(220, 175, 125); c.drawRoundRect(RectF(420f, 410f, 860f, 570f), 24f, 24f, p)
+                p.color = Color.rgb(245, 225, 195); c.drawRect(600f, 330f, 680f, 430f, p)
+            }
+            "library" -> {
+                p.color = Color.rgb(115, 75, 55); c.drawRect(180f, 140f, 1100f, 600f, p)
+                for (row in 0..2) {
+                    p.color = Color.rgb(65, 45, 35); c.drawRect(230f, 245f + row * 115f, 1050f, 265f + row * 115f, p)
+                    for (i in 0..9) { p.color = intArrayOf(Color.rgb(190,75,65), Color.rgb(65,125,165), Color.rgb(195,155,65))[i % 3]; c.drawRect(245f + i * 78f, 170f + row * 115f, 300f + i * 78f, 245f + row * 115f, p) }
+                }
             }
             else -> {
                 p.color = Color.rgb(255, 232, 160); c.drawCircle(640f, 340f, 155f, p)
