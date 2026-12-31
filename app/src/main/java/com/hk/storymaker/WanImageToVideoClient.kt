@@ -34,10 +34,10 @@ internal object WanImageToVideoClient {
         val result = readQueuedResult(eventId)
         val video = result.optJSONObject(0) ?: throw IllegalStateException("Wan server se video result nahi mila.")
         val videoUrl = video.optString("url").takeIf { it.startsWith("http") }
-            ?: video.optString("path").takeIf { it.isNotBlank() }?.let { "$HOST/gradio_api/file=\${Uri.encode(it)}" }
+            ?: video.optString("path").takeIf { it.isNotBlank() }?.let { "$HOST/gradio_api/file=${Uri.encode(it)}" }
             ?: throw IllegalStateException("Wan result mein video download path nahi mila.")
         val dir = File(context.filesDir, "wan_video_clips").apply { mkdirs() }
-        val output = File(dir, "scene_\${System.currentTimeMillis()}_\${UUID.randomUUID()}.mp4")
+        val output = File(dir, "scene_${System.currentTimeMillis()}_${UUID.randomUUID()}.mp4")
         download(videoUrl, output)
         if (!output.exists() || output.length() < 4096L) {
             output.delete()
@@ -47,7 +47,7 @@ internal object WanImageToVideoClient {
     }
 
     private fun uploadImage(context: Context, uri: Uri): String {
-        val boundary = "----HKWan\${UUID.randomUUID().toString().replace("-", "")}"
+        val boundary = "----HKWan${UUID.randomUUID().toString().replace("-", "")}"
         val connection = (URL("$HOST/gradio_api/upload").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; doOutput = true; connectTimeout = 30_000; readTimeout = 120_000
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
