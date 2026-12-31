@@ -111,6 +111,7 @@ fun StoryMakerScreen() {
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
+    var backgroundMusicUri by remember { mutableStateOf<Uri?>(null) }
     var voiceReady by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Apni kahani likho, scenes banao aur voice suno.") }
@@ -121,6 +122,13 @@ fun StoryMakerScreen() {
         val engine = TextToSpeech(context) { result -> voiceReady = result == TextToSpeech.SUCCESS }
         tts = engine
         onDispose { engine.stop(); engine.shutdown(); tts = null }
+    }
+
+    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            backgroundMusicUri = uri
+            status = "Background music select ho gaya. Export mein video ke saath loop hoga."
+        }
     }
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -222,7 +230,14 @@ fun StoryMakerScreen() {
             EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
         }
         val sequence = EditedMediaItemSequence(items)
-        val composition = Composition.Builder(sequence).build()
+        val musicUri = backgroundMusicUri
+        val composition = if (musicUri != null) {
+            val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
+            val musicSequence = EditedMediaItemSequence(listOf(musicItem), true)
+            Composition.Builder(sequence, musicSequence).build()
+        } else {
+            Composition.Builder(sequence).build()
+        }
         val output = File(context.cacheDir, "hk_story_${System.currentTimeMillis()}.mp4")
         val transformer = Transformer.Builder(context)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
@@ -326,6 +341,23 @@ fun StoryMakerScreen() {
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
                     }
                 }
+                Text("Background music", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { musicPicker.launch("audio/*") }, enabled = !exporting) {
+                        Text(if (backgroundMusicUri == null) "Choose music" else "Change music")
+                    }
+                    if (backgroundMusicUri != null) {
+                        TextButton(onClick = {
+                            backgroundMusicUri = null
+                            status = "Background music remove kar diya."
+                        }, enabled = !exporting) { Text("Remove") }
+                    }
+                }
+                Text(
+                    if (backgroundMusicUri == null) "Optional: phone se MP3/audio choose karo. Bina music ke bhi video export hoga."
+                    else "Music selected: export ke dauran video ke saath loop hoga.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 HorizontalDivider()
                 Text("Scenes (${scenes.size})", style = MaterialTheme.typography.titleLarge)
                 scenes.forEachIndexed { index, scene ->
@@ -379,7 +411,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Voice preview: selected Male/Female tone (actual gender voice depends on installed Android TTS voices). Auto split story into scenes. MP4 export is a single continuous image slideshow; AI image generation and voice/music embedded in exported MP4 are not included yet.",
+                    "Voice preview: selected Male/Female tone (actual gender voice depends on installed Android TTS voices). Auto split story into scenes. Optional background audio is looped in exported MP4. AI image generation and narration embedded in exported MP4 are not included yet.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
