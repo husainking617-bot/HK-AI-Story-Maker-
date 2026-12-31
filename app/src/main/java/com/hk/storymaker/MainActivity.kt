@@ -69,77 +69,177 @@ class MainActivity : ComponentActivity() {
 
 
 private fun buildOfflineStory(topic: String, language: String, genre: String): List<String> {
-    val subject = topic.trim().ifBlank { "ek aam insaan ka bada sapna" }
-    val hi = when (genre) {
-        "Adventure" -> listOf(
-            "Ek din $subject ke safar ki shuruaat ek ajeeb paigham se hui.",
-            "Usne himmat karke anjaan raaste par pehla qadam rakha.",
-            "Raaste mein use mushkilein aur naye raaz mile.",
-            "Ek mushkil mod par uske saathi ne uska saath chhod diya.",
-            "Usne ghabrane ke bajaye soch samajh kar naya raasta chuna.",
-            "Aakhir use woh nishani mili jiska woh kab se intezar kar raha tha.",
-            "Lekin asli imtihan abhi baaki tha; use doosron ki madad karni thi.",
-            "Usne himmat aur samajhdari se sabko mehfooz nikala aur ek nayi seekh paayi."
+    val subject = topic.trim().ifBlank {
+        when (language) {
+            "English" -> "a person with a big dream"
+            "Urdu" -> "ایک بڑے خواب والا عام انسان"
+            else -> "ek aam insaan ka bada sapna"
+        }
+    }
+
+    val baseScenes = when (language) {
+        "English" -> when (genre) {
+            "Adventure" -> listOf(
+                "The journey of $subject began with a mysterious message.",
+                "Gathering courage, the hero took the first step onto an unfamiliar path.",
+                "Along the way, unexpected obstacles and hidden clues appeared.",
+                "At a difficult turn, even a trusted companion walked away.",
+                "Instead of giving up, the hero paused, thought carefully, and chose another route.",
+                "At last, the long-awaited clue was discovered.",
+                "But the real test was still ahead: other people needed help.",
+                "With courage and clear thinking, the hero brought everyone to safety and learned a lasting lesson."
+            )
+            "Mystery" -> listOf(
+                "Strange events began to happen around $subject every night.",
+                "One morning, an old letter appeared near the door.",
+                "Inside it was a riddle and a clue that seemed impossible to understand.",
+                "The hero began connecting every small detail with patience.",
+                "Some people tried to stop the search, but the truth had to be found.",
+                "The final clue led to a forgotten place.",
+                "The secret revealed there was very different from what anyone had imagined.",
+                "Once the truth came out, the confusion finally disappeared."
+            )
+            "Family" -> listOf(
+                "$subject is the story of a family living in a small home.",
+                "Life was difficult, yet every family member encouraged the others.",
+                "One day, an unexpected problem changed their routine.",
+                "Each person decided to help in whatever way they could.",
+                "Their small efforts slowly brought hope back into the home.",
+                "Working together, they found a practical solution.",
+                "That day, everyone understood the value of standing by one another.",
+                "The family learned that love, patience, and unity are among life's greatest strengths."
+            )
+            else -> listOf(
+                "$subject is the story of a young person with little money but enormous dreams.",
+                "People mocked the difficult circumstances, but the young person kept working quietly.",
+                "Every morning began early, with one more step towards the goal.",
+                "There were failures, and at times confidence began to fade.",
+                "A mother's kind words brought a reminder that success takes time and patience.",
+                "The young person learned from mistakes and worked with greater focus.",
+                "Slowly, those efforts began to show results and earned the respect of others.",
+                "The lesson was clear: circumstances do not decide the future; courage and effort help shape it."
+            )
+        }
+        "Urdu" -> when (genre) {
+            "Adventure" -> listOf(
+                "$subject کے سفر کا آغاز ایک پراسرار پیغام سے ہوا۔",
+                "اس نے ہمت جمع کی اور ایک انجان راستے پر پہلا قدم رکھا۔",
+                "راستے میں اسے نئی رکاوٹیں اور پوشیدہ نشانیاں ملیں۔",
+                "ایک مشکل موڑ پر اس کا قابلِ اعتماد ساتھی بھی اس سے الگ ہو گیا۔",
+                "اس نے ہار ماننے کے بجائے غور کیا اور ایک نیا راستہ اختیار کیا۔",
+                "آخرکار اسے وہ نشانی مل گئی جس کا اسے طویل عرصے سے انتظار تھا۔",
+                "لیکن اصل امتحان ابھی باقی تھا؛ کچھ لوگوں کو مدد کی ضرورت تھی۔",
+                "اس نے ہمت اور سمجھ داری سے سب کو محفوظ نکالا اور ایک اہم سبق سیکھا۔"
+            )
+            "Mystery" -> listOf(
+                "$subject کے آس پاس ہر رات ایک عجیب واقعہ ہونے لگا۔",
+                "ایک صبح دروازے کے قریب اسے ایک پرانا خط ملا۔",
+                "خط میں ایک پہیلی اور ایک پوشیدہ اشارہ موجود تھا۔",
+                "اس نے صبر کے ساتھ ہر چھوٹی نشانی کو آپس میں ملانا شروع کیا۔",
+                "کچھ لوگوں نے اسے روکنے کی کوشش کی، مگر اس نے حقیقت جاننے کا فیصلہ کیا۔",
+                "آخری نشانی اسے ایک ویران اور پرانی جگہ تک لے گئی۔",
+                "وہاں جو راز سامنے آیا، وہ سب کی سوچ سے بالکل مختلف تھا۔",
+                "حقیقت معلوم ہوتے ہی سب کی غلط فہمیاں دور ہو گئیں۔"
+            )
+            "Family" -> listOf(
+                "$subject ایک چھوٹے سے گھر میں رہنے والے خاندان کی کہانی ہے۔",
+                "گھر میں پریشانیاں تھیں، لیکن سب ایک دوسرے کا حوصلہ بڑھاتے تھے۔",
+                "ایک دن اچانک ان کے سامنے ایک بڑی مشکل آ کھڑی ہوئی۔",
+                "ہر فرد نے اپنی استطاعت کے مطابق مدد کرنے کا فیصلہ کیا۔",
+                "ان کی چھوٹی چھوٹی کوششوں سے امید دوبارہ جاگنے لگی۔",
+                "سب نے مل کر مسئلے کا حل تلاش کر لیا۔",
+                "اس دن سب کو احساس ہوا کہ ایک دوسرے کا ساتھ کتنا ضروری ہے۔",
+                "خاندان نے سیکھا کہ محبت، صبر اور اتحاد بہت بڑی طاقت ہیں۔"
+            )
+            else -> listOf(
+                "$subject ایک ایسے نوجوان کی کہانی ہے جس کے پاس پیسے کم تھے مگر خواب بڑے تھے۔",
+                "لوگ اس کے حالات کا مذاق اڑاتے، لیکن وہ خاموشی سے محنت کرتا رہا۔",
+                "وہ ہر صبح جلدی اٹھتا اور اپنے مقصد کی طرف ایک نیا قدم بڑھاتا۔",
+                "اسے کئی بار ناکامی ملی اور کبھی کبھی اس کا حوصلہ بھی ٹوٹنے لگا۔",
+                "اس کی والدہ نے سمجھایا کہ کامیابی کے لیے وقت، صبر اور مستقل مزاجی ضروری ہیں۔",
+                "اس نے اپنی غلطیوں سے سبق سیکھا اور پہلے سے زیادہ توجہ کے ساتھ محنت کی۔",
+                "آہستہ آہستہ اس کی کوششیں رنگ لائیں اور لوگوں نے اس کی عزت کرنا شروع کر دی۔",
+                "اس نے سب کو بتایا کہ حالات نہیں بلکہ انسان کی ہمت اور کوشش اس کا مستقبل بناتی ہے۔"
+            )
+        }
+        else -> when (genre) {
+            "Adventure" -> listOf(
+                "Ek din $subject ke safar ki shuruaat ek ajeeb paigham se hui.",
+                "Usne himmat karke anjaan raaste par pehla qadam rakha.",
+                "Raaste mein use mushkilein aur naye raaz mile.",
+                "Ek mushkil mod par uske saathi ne uska saath chhod diya.",
+                "Usne ghabrane ke bajaye soch samajh kar naya raasta chuna.",
+                "Aakhir use woh nishani mili jiska woh kab se intezar kar raha tha.",
+                "Lekin asli imtihan abhi baaki tha; use doosron ki madad karni thi.",
+                "Usne himmat aur samajhdari se sabko mehfooz nikala aur ek nayi seekh paayi."
+            )
+            "Mystery" -> listOf(
+                "$subject ke aas paas har raat ek ajeeb waqia hone laga.",
+                "Ek din use darwaze ke paas ek purana khat mila.",
+                "Khat mein ek paheli aur ek chhupa hua ishara tha.",
+                "Usne har nishani ko dhyan se jodna shuru kiya.",
+                "Logon ne use rokne ki koshish ki, lekin usne sach jaanne ka faisla kiya.",
+                "Aakhri nishani use ek purani jagah tak le gayi.",
+                "Wahan jo raaz khula, woh uski soch se bilkul alag tha.",
+                "Sach saamne aaya to sabki galatfehmi door ho gayi."
+            )
+            "Family" -> listOf(
+                "$subject ek chhote se ghar mein rehne wale parivaar ki kahani hai.",
+                "Ghar mein pareshani thi, lekin sab ek doosre ka hausla badhate the.",
+                "Ek din achanak unke saamne ek badi mushkil aa khadi hui.",
+                "Har shakhs ne apni taraf se madad karne ka faisla kiya.",
+                "Chhoti chhoti koshishon se unki umeed dobara jagne lagi.",
+                "Unhone milkar mushkil ka hal dhoond nikala.",
+                "Us din sabko samajh aaya ke ek doosre ka saath kitna zaroori hai.",
+                "Parivaar ne seekha ke mohabbat, sabr aur ekta sabse badi taqat hain."
+            )
+            else -> listOf(
+                "$subject ek aise ladke ki kahani hai jiske paas paisa kam tha, lekin sapne bade the.",
+                "Log uski haalat dekh kar uska mazaak banate, magar woh chup chaap mehnat karta raha.",
+                "Har subah woh jaldi uthta aur apne maqsad ke liye ek naya qadam badhata.",
+                "Kai baar nakaami mili aur uska hausla tootne laga.",
+                "Uski maa ne use samjhaya ke kamyabi waqt aur sabr maangti hai.",
+                "Usne apni galtiyon se seekha aur pehle se zyada mehnat shuru kar di.",
+                "Dheere dheere uski koshish rang laayi aur log uski izzat karne lage.",
+                "Usne sabko bataya ke halaat nahi, insaan ki himmat uska mustaqbil banati hai."
+            )
+        }
+    }
+
+    val details = when (language) {
+        "English" -> listOf(
+            "The hero looked carefully at the situation and understood that every decision has consequences.",
+            "Many questions came to mind, but instead of rushing, the hero tried to understand the facts.",
+            "Every small detail was remembered because it might become useful later.",
+            "Even in a difficult moment, advice from trusted people was heard and mistakes were corrected.",
+            "The hero did not give up and worked through each problem one step at a time.",
+            "This experience showed that planning is not enough; the right action matters too.",
+            "Looking back, the hero finally understood the true value of the journey and the effort it took.",
+            "In the end, the lesson was shared with others so they could make wiser choices."
         )
-        "Mystery" -> listOf(
-            "$subject ke aas paas har raat ek ajeeb waqia hone laga.",
-            "Ek din use darwaze ke paas ek purana khat mila.",
-            "Khat mein ek paheli aur ek chhupa hua ishara tha.",
-            "Usne har nishani ko dhyan se jodna shuru kiya.",
-            "Logon ne use rokne ki koshish ki, lekin usne sach jaanne ka faisla kiya.",
-            "Aakhri nishani use ek purani jagah tak le gayi.",
-            "Wahan jo raaz khula, woh uski soch se bilkul alag tha.",
-            "Sach saamne aaya to sabki galatfehmi door ho gayi."
-        )
-        "Family" -> listOf(
-            "$subject ek chhote se ghar mein rehne wale parivaar ki kahani hai.",
-            "Ghar mein pareshani thi, lekin sab ek doosre ka hausla badhate the.",
-            "Ek din achanak unke saamne ek badi mushkil aa khadi hui.",
-            "Har shakhs ne apni taraf se madad karne ka faisla kiya.",
-            "Chhoti chhoti koshishon se unki umeed dobara jagne lagi.",
-            "Unhone milkar mushkil ka hal dhoond nikala.",
-            "Us din sabko samajh aaya ke ek doosre ka saath kitna zaroori hai.",
-            "Parivaar ne seekha ke mohabbat, sabr aur ekta sabse badi taqat hain."
+        "Urdu" -> listOf(
+            "اس نے اپنے اردگرد کے حالات کا غور سے جائزہ لیا اور سمجھا کہ ہر فیصلے کا ایک نتیجہ ہوتا ہے۔",
+            "اس کے ذہن میں کئی سوال آئے، مگر اس نے جلد بازی کے بجائے حقیقت اور ثبوت کو سمجھنے کی کوشش کی۔",
+            "وہ ہر چھوٹی بات یاد رکھتا رہا، کیونکہ اسے معلوم تھا کہ آگے چل کر یہی باتیں کام آئیں گی۔",
+            "مشکل وقت میں بھی اس نے اپنے قریبی لوگوں کی بات سنی اور اپنی غلطی درست کرنے کی کوشش کی۔",
+            "اس نے ہمت نہیں ہاری اور ایک ایک کر کے اپنے مسائل کا حل تلاش کرتا رہا۔",
+            "اس تجربے نے اسے سکھایا کہ صرف سوچنا کافی نہیں، صحیح وقت پر عمل کرنا بھی ضروری ہے۔",
+            "جب اس نے پیچھے مڑ کر دیکھا تو اسے اپنی محنت اور سفر کی اصل قدر سمجھ آئی۔",
+            "آخر میں اس نے اپنا سبق دوسروں کے ساتھ بانٹا تاکہ وہ بھی بہتر فیصلے کر سکیں۔"
         )
         else -> listOf(
-            "$subject ek aise ladke ki kahani hai jiske paas paisa kam tha, lekin sapne bade the.",
-            "Log uski haalat dekh kar uska mazaak banate, magar woh chup chaap mehnat karta raha.",
-            "Har subah woh jaldi uthta aur apne maqsad ke liye ek naya qadam badhata.",
-            "Kai baar nakaami mili aur uska hausla tootne laga.",
-            "Uski maa ne use samjhaya ke kamyabi waqt aur sabr maangti hai.",
-            "Usne apni galtiyon se seekha aur pehle se zyada mehnat shuru kar di.",
-            "Dheere dheere uski koshish rang laayi aur log uski izzat karne lage.",
-            "Usne sabko bataya ke halaat nahi, insaan ki himmat uska mustaqbil banati hai."
+            "Usne apne aas paas ke halaat ko gaur se dekha aur samjha ke har faisle ka ek asar hota hai.",
+            "Uske zehan mein kai sawaal aaye, lekin usne jaldbazi ke bajaye saboot aur sach ko samajhna chaha.",
+            "Woh har chhoti baat yaad rakhta gaya, kyunki use maloom tha ke aage yehi baatein kaam aayengi.",
+            "Mushkil waqt mein bhi usne apne qareebi logon ki baat suni aur apni galti sudharne ki koshish ki.",
+            "Usne himmat nahi haari aur ek ek karke apne saamne aane wale maslon ka hal dhoondta raha.",
+            "Is tajurbe ne use sikhaya ke sirf sochna kaafi nahi, sahi waqt par amal karna bhi zaroori hai.",
+            "Jab usne peeche mud kar dekha to use apni mehnat aur safar ki asli qeemat samajh aayi.",
+            "Aakhir mein usne apni seekh doosron ke saath baanti taake woh bhi behtar faisle kar saken."
         )
     }
-    val sceneDetails = listOf(
-        "Usne apne aas paas ke halaat ko gaur se dekha aur samjha ke har faisle ka ek asar hota hai.",
-        "Uske zehan mein kai sawaal aaye, lekin usne jaldbazi karne ke bajaye saboot aur sach ko samajhna chaha.",
-        "Woh har chhoti baat yaad rakhta gaya, kyunki use maloom tha ke aage yehi baatein kaam aayengi.",
-        "Mushkil waqt mein bhi usne apne qareebi logon ki baat suni aur apni galti sudharne ki koshish ki.",
-        "Usne himmat nahi haari aur ek ek karke apne saamne aane wale maslon ka hal dhoondta raha.",
-        "Is tajurbe ne use sikhaya ke sirf sochna kaafi nahi, sahi waqt par amal karna bhi zaroori hai.",
-        "Jab usne peeche mud kar dekha to use apni mehnat aur safar ki asli qeemat samajh aayi.",
-        "Aakhir mein usne apni seekh doosron ke saath baanti taake woh bhi behtar faisle kar saken."
-    )
-    val expanded = hi.mapIndexed { index, line -> "$line ${sceneDetails[index]}" }
-    if (language == "English") {
-        return expanded.map { line ->
-            line.replace("Ek din", "One day").replace("Usne", "He").replace("uski", "his")
-                .replace("mushkil", "challenge").replace("mehnat", "hard work")
-                .replace("kamyabi", "success").replace("kahani", "story")
-        }
-    }
-    if (language == "Urdu") {
-        return expanded.map { line ->
-            line.replace("Ek din", "ایک دن").replace("Usne", "اس نے")
-                .replace("kahani", "کہانی").replace("mehnat", "محنت")
-                .replace("kamyabi", "کامیابی")
-        }
-    }
-    return expanded
+    return baseScenes.mapIndexed { index, line -> "$line ${details[index]}" }
 }
-
 
 private fun getAudioDurationMs(file: File): Long {
     val extractor = MediaExtractor()
