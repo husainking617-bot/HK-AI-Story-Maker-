@@ -638,6 +638,20 @@ fun StoryMakerScreen() {
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
                     }
                 }
+                val currentWordCount = scenes.sumOf { scene ->
+                    scene.text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+                }
+                val selectedMinutes = when (duration) {
+                    "3 minutes" -> 3
+                    "5 minutes" -> 5
+                    else -> 2
+                }
+                val requiredWordCount = kotlin.math.ceil(selectedMinutes * 110.0 * voiceSpeed).toInt()
+                Text(
+                    "Story length: $currentWordCount / approx. $requiredWordCount words. " +
+                        "Export se pehle selected duration ke liye itne words poore karein.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
