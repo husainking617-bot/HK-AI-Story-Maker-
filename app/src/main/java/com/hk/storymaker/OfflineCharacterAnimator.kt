@@ -85,10 +85,13 @@ internal object OfflineCharacterAnimator {
         val phase = pose * (Math.PI.toFloat() / 4f)
         val actionText = narration.lowercase()
         val isSitting = listOf("baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui", "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی").any { actionText.contains(it) }
-        val isWalking = listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "dauda", "daudi", "daud raha", "running", "run", "walking", "walked", "walks", "चल", "दौड़", "دوڑ", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
+        val isRunning = listOf("dauda", "daudi", "daud raha", "daudti", "bhaaga", "bhaagi", "running", "sprinting", "दौड़", "भागा", "دوڑ", "بھاگا").any { actionText.contains(it) }
+        val isWalking = !isRunning && listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "walking", "walked", "walks", "चल", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
+        val isWaving = listOf("haath hil", "hath hil", "alvida", "bye", "wave", "waved", "waving", "salaam kiya", "हाथ हिल", "अलविदा", "ہاتھ ہلایا").any { actionText.contains(it) }
+        val isTalking = listOf("bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya", "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی").any { actionText.contains(it) }
         val isLooking = listOf("dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar", "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا").any { actionText.contains(it) }
-        val bounce = if (isSitting) sin(phase) * 2f else sin(phase) * 7f
-        val stride = if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
+        val bounce = if (isSitting) sin(phase) * 2f else if (isRunning) kotlin.math.abs(sin(phase)) * 17f else sin(phase) * 7f
+        val stride = if (isRunning) cos(phase) * 76f else if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
         val cx = 835f
         val bodyShift = if (isSitting) 38f else 0f
         val headY = 272f + bounce + bodyShift
@@ -162,7 +165,7 @@ internal object OfflineCharacterAnimator {
         p.style = Paint.Style.FILL
 
         // Moving arms: one relaxed arm and one expressive speaking gesture.
-        val gesture = if (isSitting) arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose] else if (isWalking) arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose] else arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+        val gesture = if (isRunning) arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[pose] else if (isWaving) arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[pose] else if (isTalking) arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[pose] else if (isSitting) arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose] else if (isWalking) arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose] else arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
         val shoulderY = 425f + bounce + bodyShift
         val leftShoulder = cx - 105f
         val rightShoulder = cx + 105f
@@ -170,7 +173,9 @@ internal object OfflineCharacterAnimator {
         p.strokeCap = Paint.Cap.ROUND
         p.strokeWidth = 43f
         p.color = jacket
-        canvas.drawLine(leftShoulder, shoulderY, leftShoulder - 55f, 520f + bounce, p)
+        val leftHandX = if (isRunning) leftShoulder - 75f * cos(gesture + 1.2f) else if (isWaving) leftShoulder - 18f else leftShoulder - 55f
+        val leftHandY = if (isRunning) shoulderY + 85f * sin(gesture + 1.2f) else if (isWaving) shoulderY - 115f + sin(phase) * 22f else 520f + bounce
+        canvas.drawLine(leftShoulder, shoulderY, leftHandX, leftHandY, p)
         val elbowX = rightShoulder + 65f * cos(gesture + 0.35f)
         val elbowY = shoulderY + 65f * sin(gesture + 0.35f)
         val handX = elbowX + 88f * cos(gesture)
@@ -179,7 +184,7 @@ internal object OfflineCharacterAnimator {
         canvas.drawLine(elbowX, elbowY, handX, handY, p)
         p.style = Paint.Style.FILL
         p.color = skin
-        canvas.drawCircle(leftShoulder - 55f, 520f + bounce, 23f, p)
+        canvas.drawCircle(leftHandX, leftHandY, 23f, p)
         canvas.drawCircle(handX, handY, 24f, p)
         // Small fingers make the raised hand read as a gesture.
         p.strokeWidth = 8f
