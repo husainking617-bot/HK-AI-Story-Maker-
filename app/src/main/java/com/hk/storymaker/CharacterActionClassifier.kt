@@ -35,6 +35,11 @@ internal object CharacterActionClassifier {
         "اشارہ کیا", "انگلی", "इशारा किया", "उंगली"
     ))
 
+    fun isClapping(text: String): Boolean = matches(text, listOf(
+        "taali", "taaliyan", "taali baj", "clapped", "clapping", "applauded", "applauding",
+        "تالیاں", "تالی", "تالی بجائی", "ताली", "तालियाँ", "तालियां"
+    ))
+
     fun isSitting(text: String): Boolean = matches(text, listOf(
         "baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui",
         "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی"
