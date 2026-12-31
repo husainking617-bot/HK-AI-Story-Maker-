@@ -5,21 +5,24 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.net.Uri
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Offline 2D motion layer. Creates four reusable character poses over each
- * user-selected scene background; the MP4 exporter sequences these frames.
+ * Offline 2D character animation layer.
+ * Builds an eight-pose speaking/gesturing cycle over each scene background.
  */
 internal object OfflineCharacterAnimator {
     private const val WIDTH = 1280
     private const val HEIGHT = 720
+    private const val POSE_COUNT = 8
 
     fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int): List<Uri> {
         outputDir.mkdirs()
@@ -28,21 +31,30 @@ internal object OfflineCharacterAnimator {
         } ?: throw IllegalStateException("Scene ${sceneIndex + 1} ki image read nahi hui.")
         val frames = mutableListOf<Uri>()
         try {
-            for (pose in 0 until 4) {
+            for (pose in 0 until POSE_COUNT) {
                 val frame = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(frame)
-                val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height)
+                // Gentle alternating camera drift gives each scene a little life.
+                val zoom = 1.035f + (pose % 4) * 0.004f
+                val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height) * zoom
                 val dw = source.width * scale
                 val dh = source.height * scale
-                val left = (WIDTH - dw) / 2f
+                val drift = (pose - 3.5f) * 3.2f
+                val left = (WIDTH - dw) / 2f - drift
                 val top = (HEIGHT - dh) / 2f
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
                 canvas.drawBitmap(source, null, RectF(left, top, left + dw, top + dh), paint)
+                // Cinematic soft tint and edge vignette.
                 canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(),
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(65, 0, 0, 0) })
-                drawCharacter(canvas, pose)
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(48, 8, 14, 30) })
+                val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(),
+                        Color.argb(0, 0, 0, 0), Color.argb(105, 0, 0, 0), Shader.TileMode.CLAMP)
+                }
+                canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
+                drawCharacter(canvas, pose, sceneIndex)
                 val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.png")
-                file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 92, it) }
+                file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 96, it) }
                 frame.recycle()
                 frames.add(Uri.fromFile(file))
             }
@@ -52,47 +64,142 @@ internal object OfflineCharacterAnimator {
         return frames
     }
 
-    private fun drawCharacter(canvas: Canvas, pose: Int) {
+    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val bounce = if (pose == 1 || pose == 3) -12f else 0f
-        val cx = 640f
-        val headY = 315f + bounce
-        // Soft ground shadow.
-        p.color = Color.argb(110, 0, 0, 0)
-        canvas.drawOval(RectF(455f, 650f, 825f, 700f), p)
-        // Legs with changing stride.
-        p.color = Color.rgb(28, 42, 76); p.strokeWidth = 42f; p.strokeCap = Paint.Cap.ROUND
-        val stride = if (pose % 2 == 0) 28f else -28f
-        canvas.drawLine(cx - 48f, 535f + bounce, cx - 75f + stride, 650f, p)
-        canvas.drawLine(cx + 48f, 535f + bounce, cx + 75f - stride, 650f, p)
-        // Body and neck.
-        p.style = Paint.Style.FILL; p.color = Color.rgb(35, 112, 205)
-        canvas.drawRoundRect(RectF(535f, 390f + bounce, 745f, 565f + bounce), 58f, 58f, p)
-        p.color = Color.rgb(224, 170, 125)
-        canvas.drawRoundRect(RectF(610f, 360f + bounce, 670f, 420f + bounce), 18f, 18f, p)
-        // Arms move between four poses.
-        p.style = Paint.Style.STROKE; p.strokeWidth = 34f; p.strokeCap = Paint.Cap.ROUND
-        p.color = Color.rgb(35, 112, 205)
-        val armAngles = arrayOf(-0.55f, -1.25f, -0.25f, -1.05f)
-        val a = armAngles[pose]
-        val leftX = cx - 92f
-        val rightX = cx + 92f
-        canvas.drawLine(leftX, 425f + bounce, leftX - 90f, 505f + bounce, p)
-        val handX = rightX + 130f * cos(a)
-        val handY = 425f + bounce + 130f * sin(a)
-        canvas.drawLine(rightX, 425f + bounce, handX, handY, p)
-        p.style = Paint.Style.FILL; p.color = Color.rgb(224, 170, 125)
-        canvas.drawCircle(leftX - 90f, 505f + bounce, 23f, p)
-        canvas.drawCircle(handX, handY, 23f, p)
-        // Head, hair, eyes and smile.
-        p.color = Color.rgb(224, 170, 125)
-        canvas.drawCircle(cx, headY, 93f, p)
-        p.color = Color.rgb(42, 30, 27)
-        canvas.drawArc(RectF(cx - 96f, headY - 103f, cx + 96f, headY + 28f), 180f, 180f, true, p)
-        p.color = Color.rgb(35, 27, 25)
-        canvas.drawCircle(cx - 32f, headY + 2f, 8f, p)
-        canvas.drawCircle(cx + 32f, headY + 2f, 8f, p)
-        p.color = Color.rgb(120, 48, 42); p.style = Paint.Style.STROKE; p.strokeWidth = 7f
-        canvas.drawArc(RectF(cx - 28f, headY + 18f, cx + 28f, headY + 60f), 15f, 150f, false, p)
+        val phase = pose * (Math.PI.toFloat() / 4f)
+        val bounce = sin(phase) * 7f
+        val stride = cos(phase) * 25f
+        val cx = 835f
+        val headY = 272f + bounce
+        val skin = Color.rgb(214, 157, 116)
+        val skinLight = Color.rgb(246, 199, 157)
+        val jacket = Color.rgb(27, 72, 133)
+        val jacketLight = Color.rgb(65, 139, 218)
+
+        // Soft contact shadow.
+        p.color = Color.argb(105, 0, 0, 0)
+        canvas.drawOval(RectF(cx - 170f, 650f, cx + 170f, 696f), p)
+
+        // Shoes and animated legs.
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = 48f
+        p.color = Color.rgb(25, 31, 48)
+        canvas.drawLine(cx - 42f, 515f + bounce, cx - 64f + stride, 642f, p)
+        canvas.drawLine(cx + 42f, 515f + bounce, cx + 64f - stride, 642f, p)
+        p.strokeWidth = 24f
+        p.color = Color.rgb(18, 22, 32)
+        canvas.drawLine(cx - 64f + stride, 642f, cx - 105f + stride, 650f, p)
+        canvas.drawLine(cx + 64f - stride, 642f, cx + 105f - stride, 650f, p)
+
+        // Neck behind the jacket.
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(cx - 24f, 350f, cx + 30f, 410f, skinLight, skin, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(RectF(cx - 32f, 340f + bounce, cx + 32f, 414f + bounce), 20f, 20f, p)
+        p.shader = null
+
+        // Jacket with a shaded, rounded silhouette.
+        p.shader = LinearGradient(cx - 115f, 385f, cx + 125f, 570f,
+            jacketLight, jacket, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(RectF(cx - 120f, 378f + bounce, cx + 120f, 570f + bounce), 62f, 62f, p)
+        p.shader = null
+        p.color = Color.rgb(230, 235, 246)
+        val shirt = Path().apply {
+            moveTo(cx - 34f, 390f + bounce)
+            lineTo(cx, 448f + bounce)
+            lineTo(cx + 34f, 390f + bounce)
+            lineTo(cx + 18f, 490f + bounce)
+            lineTo(cx - 18f, 490f + bounce)
+            close()
+        }
+        canvas.drawPath(shirt, p)
+        p.color = Color.rgb(218, 174, 79)
+        p.strokeWidth = 7f
+        p.style = Paint.Style.STROKE
+        canvas.drawLine(cx, 400f + bounce, cx, 548f + bounce, p)
+        p.style = Paint.Style.FILL
+
+        // Moving arms: one relaxed arm and one expressive speaking gesture.
+        val gesture = arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+        val shoulderY = 425f + bounce
+        val leftShoulder = cx - 105f
+        val rightShoulder = cx + 105f
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = 43f
+        p.color = jacket
+        canvas.drawLine(leftShoulder, shoulderY, leftShoulder - 55f, 520f + bounce, p)
+        val elbowX = rightShoulder + 65f * cos(gesture + 0.35f)
+        val elbowY = shoulderY + 65f * sin(gesture + 0.35f)
+        val handX = elbowX + 88f * cos(gesture)
+        val handY = elbowY + 88f * sin(gesture)
+        canvas.drawLine(rightShoulder, shoulderY, elbowX, elbowY, p)
+        canvas.drawLine(elbowX, elbowY, handX, handY, p)
+        p.style = Paint.Style.FILL
+        p.color = skin
+        canvas.drawCircle(leftShoulder - 55f, 520f + bounce, 23f, p)
+        canvas.drawCircle(handX, handY, 24f, p)
+        // Small fingers make the raised hand read as a gesture.
+        p.strokeWidth = 8f
+        p.strokeCap = Paint.Cap.ROUND
+        p.color = skinLight
+        for (finger in -1..1) {
+            canvas.drawLine(handX + finger * 8f, handY - 8f,
+                handX + finger * 12f, handY - 30f - (if (finger == 0) 8f else 0f), p)
+        }
+
+        // Face with subtle highlight and cheek shading.
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(cx - 85f, headY - 75f, cx + 80f, headY + 100f,
+            skinLight, skin, Shader.TileMode.CLAMP)
+        canvas.drawOval(RectF(cx - 83f, headY - 92f, cx + 83f, headY + 92f), p)
+        p.shader = null
+        p.color = Color.argb(38, 160, 70, 55)
+        canvas.drawOval(RectF(cx - 67f, headY + 22f, cx - 36f, headY + 43f), p)
+        canvas.drawOval(RectF(cx + 36f, headY + 22f, cx + 67f, headY + 43f), p)
+
+        // Styled hair and side locks.
+        p.color = Color.rgb(35, 27, 26)
+        val hair = Path().apply {
+            moveTo(cx - 82f, headY - 18f)
+            cubicTo(cx - 102f, headY - 115f, cx + 25f, headY - 128f, cx + 82f, headY - 48f)
+            lineTo(cx + 78f, headY - 12f)
+            cubicTo(cx + 35f, headY - 48f, cx - 8f, headY - 55f, cx - 82f, headY - 18f)
+            close()
+        }
+        canvas.drawPath(hair, p)
+        canvas.drawOval(RectF(cx - 84f, headY - 36f, cx - 66f, headY + 30f), p)
+        canvas.drawOval(RectF(cx + 66f, headY - 38f, cx + 84f, headY + 28f), p)
+
+        // Blinking eyes and eyebrows.
+        p.color = Color.rgb(48, 35, 30)
+        p.strokeWidth = 7f
+        p.strokeCap = Paint.Cap.ROUND
+        val blink = pose == 3 || pose == 7
+        if (blink) {
+            canvas.drawLine(cx - 40f, headY + 1f, cx - 20f, headY + 1f, p)
+            canvas.drawLine(cx + 20f, headY + 1f, cx + 40f, headY + 1f, p)
+        } else {
+            canvas.drawOval(RectF(cx - 42f, headY - 8f, cx - 20f, headY + 18f), p)
+            canvas.drawOval(RectF(cx + 20f, headY - 8f, cx + 42f, headY + 18f), p)
+            p.color = Color.WHITE
+            canvas.drawCircle(cx - 32f, headY + 1f, 4f, p)
+            canvas.drawCircle(cx + 30f, headY + 1f, 4f, p)
+        }
+        p.color = Color.rgb(55, 34, 29)
+        p.strokeWidth = 8f
+        canvas.drawLine(cx - 48f, headY - 18f, cx - 18f, headY - 22f, p)
+        canvas.drawLine(cx + 18f, headY - 22f, cx + 48f, headY - 18f, p)
+
+        // Mouth alternates open/closed to suggest speech (not true audio lip-sync).
+        p.style = Paint.Style.FILL
+        p.color = Color.rgb(112, 42, 43)
+        if (pose % 2 == 0) {
+            canvas.drawOval(RectF(cx - 17f, headY + 38f, cx + 17f, headY + 61f), p)
+        } else {
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 6f
+            canvas.drawArc(RectF(cx - 22f, headY + 36f, cx + 22f, headY + 62f), 10f, 160f, false, p)
+        }
+        p.shader = null
     }
 }
