@@ -86,9 +86,9 @@ internal object OfflineCharacterAnimator {
         val actionText = narration.lowercase()
         val isSitting = listOf("baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui", "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی").any { actionText.contains(it) }
         val isRunning = listOf("dauda", "daudi", "daud raha", "daudti", "bhaaga", "bhaagi", "running", "sprinting", "दौड़", "भागा", "دوڑ", "بھاگا").any { actionText.contains(it) }
-        val isJumping = listOf("kooda", "koodi", "chhalang", "jumped", "jumping", "leapt", "hopped", "कूदा", "छलांग", "اچھلا", "چھلانگ").any { actionText.contains(it) }
-        val isDancing = listOf("naacha", "naachi", "dance", "danced", "dancing", "رقص", "ناچا", "नाचा", "नाची").any { actionText.contains(it) }
-        val isPointing = listOf("ishara kiya", "ungli dikh", "pointed", "pointing", "points at", "اشارہ کیا", "انگلی", "इशारा किया", "उंगली").any { actionText.contains(it) }
+        val isJumping = CharacterActionClassifier.isJumping(actionText)
+        val isDancing = CharacterActionClassifier.isDancing(actionText)
+        val isPointing = CharacterActionClassifier.isPointing(actionText)
         val isWalking = !isRunning && !isJumping && listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "walking", "walked", "walks", "चल", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
         val isWaving = listOf("haath hil", "hath hil", "alvida", "bye", "wave", "waved", "waving", "salaam kiya", "हाथ हिल", "अलविदा", "ہاتھ ہلایا").any { actionText.contains(it) }
         val isTalking = listOf("bola", "boli", "bolta", "bolti", "kaha", "kehta", "kehti", "jawab diya", "bataya", "said", "speaking", "talking", "replied", "کہا", "بولا", "بات کی").any { actionText.contains(it) }
