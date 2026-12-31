@@ -68,4 +68,21 @@ internal object StoryScenePlanner {
         }
         return scenes.map { it.trim() }.filter { it.isNotBlank() }
     }
+
+    /** Recognizes explicit time/place transitions at the start of a sentence. */
+    private fun isSceneTransition(sentence: String): Boolean {
+        val cue = sentence.trimStart().lowercase()
+        return SCENE_TRANSITION_CUES.any { cue.startsWith(it) }
+    }
+
+    private val SCENE_TRANSITION_CUES = listOf(
+        "meanwhile", "later that day", "later that night", "the next morning",
+        "the following morning", "a few moments later", "after a while",
+        "some time later", "suddenly, elsewhere",
+        "कुछ देर बाद", "थोड़ी देर बाद", "थोड़ी देर बाद", "उसी समय",
+        "अगली सुबह", "अगले दिन", "कुछ समय बाद", "रात होते ही",
+        "दूसरी ओर", "वहीं दूसरी तरफ", "तभी",
+        "اسی وقت", "کچھ دیر بعد", "اگلی صبح", "اگلے دن",
+        "کچھ وقت بعد", "دوسری طرف", "اسی دوران"
+    )
 }
