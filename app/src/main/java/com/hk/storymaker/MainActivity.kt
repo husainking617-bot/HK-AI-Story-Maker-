@@ -43,6 +43,7 @@ import androidx.media3.effect.TextOverlay
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -580,7 +581,9 @@ fun StoryMakerScreen() {
                 status = "Voiceover bana raha hai: scene ${index + 1}/${chosen.size}"
                 val audioFile = File(narrationDir, "scene_${index + 1}.wav")
                 val ok = try {
-                    synthesizeScene(engine, scene.text.trim(), audioFile, "hk_export_${index + 1}")
+                    withTimeoutOrNull(180_000L) {
+                        synthesizeScene(engine, scene.text.trim(), audioFile, "hk_export_${index + 1}")
+                    } ?: false
                 } catch (_: Exception) { false }
                 if (!ok || !audioFile.exists() || audioFile.length() == 0L) {
                     narrationFiles.forEach { it.delete() }
