@@ -108,7 +108,7 @@ fun StoryMakerScreen() {
                 .build()
             EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
         }
-        val sequence = EditedMediaItemSequence.withVideoFrom(items)
+        val sequence = EditedMediaItemSequence(items)
         val composition = Composition.Builder(sequence).build()
         val output = File(context.cacheDir, "hk_story_${System.currentTimeMillis()}.mp4")
         val transformer = Transformer.Builder(context)
