@@ -26,8 +26,7 @@ internal object StoryScenePlanner {
                 continue
             }
 
-            // Prefer punctuation boundaries, then words. Split an unusually
-            // long unbroken token too, so no scene can exceed the safe limit.
+            // Keep clause punctuation, then split only at safe word boundaries.
             val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
             var current = StringBuilder()
 
@@ -54,10 +53,6 @@ internal object StoryScenePlanner {
                     }
                     if (current.isNotEmpty()) current.append(' ')
                     current.append(word)
-                }
-                // Keep clause separation readable without creating empty scenes.
-                if (current.isNotEmpty() && current.length < MAX_SCENE_CHARS) {
-                    current.append(' ')
                 }
             }
             flushCurrent()
