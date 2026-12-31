@@ -50,23 +50,11 @@ internal object OfflineCharacterAnimator {
                 // Give successive scenes different gentle camera moves:
                 // push-in, pull-out, pan-right, and pan-left. This adds shot variety
                 // without cropping beyond the background's cover-scaled bounds.
-                val shotType = sceneIndex % 4
-                val progress = pose / (POSE_COUNT - 1f)
-                val zoom = when (shotType) {
-                    0 -> 1.025f + progress * 0.035f
-                    1 -> 1.060f - progress * 0.035f
-                    else -> 1.045f
-                }
+                val zoom = SceneCameraMotion.zoom(sceneIndex, pose, POSE_COUNT)
                 val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height) * zoom
                 val dw = source.width * scale
                 val dh = source.height * scale
-                val panAmount = (pose - 3.5f) * 5.5f
-                val drift = when (shotType) {
-                    0 -> panAmount * 0.35f
-                    1 -> -panAmount * 0.35f
-                    2 -> (progress - 0.5f) * 34f
-                    else -> (0.5f - progress) * 34f
-                }
+                val drift = SceneCameraMotion.horizontalDrift(sceneIndex, pose, POSE_COUNT)
                 val left = (WIDTH - dw) / 2f - drift
                 val top = (HEIGHT - dh) / 2f
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
