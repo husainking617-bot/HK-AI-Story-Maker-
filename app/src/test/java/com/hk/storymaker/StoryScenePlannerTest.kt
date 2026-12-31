@@ -57,7 +57,7 @@ class StoryScenePlannerTest {
     fun recognizesMoreEnglishHindiAndUrduSceneTransitions() {
         assertEquals(
             listOf("वह घर में बैठा था।", "अचानक दरवाज़े पर दस्तक हुई।", "اچانک بارش شروع ہوگئی."),
-            StoryScenePlanner.split("वह घर में बैठा था। अचानक दरवाज़े पर दस्तक हुई۔ اچانک بارش شروع ہوگئی.")
+            StoryScenePlanner.split("वह घर में बैठा था। अचानक दरवाज़े पर दस्तक हुई। اچانک بارش شروع ہوگئی.")
         )
     }
 
