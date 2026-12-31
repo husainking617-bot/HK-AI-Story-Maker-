@@ -262,6 +262,9 @@ private suspend fun synthesizeScene(engine: TextToSpeech, text: String, file: Fi
     suspendCancellableCoroutine { continuation ->
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit
+            override fun onStop(id: String?, interrupted: Boolean) {
+                if (id == utteranceId && continuation.isActive) continuation.resume(false)
+            }
             override fun onDone(id: String?) {
                 if (id == utteranceId && continuation.isActive) continuation.resume(true)
             }
