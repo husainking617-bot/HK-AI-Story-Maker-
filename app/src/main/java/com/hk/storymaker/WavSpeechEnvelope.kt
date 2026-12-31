@@ -27,6 +27,7 @@ internal object WavSpeechEnvelope {
                 val chunkStart = raf.filePointer
                 when (chunkId) {
                     "fmt " -> {
+                        require(chunkSize >= 16) { "WAV format chunk is incomplete." }
                         audioFormat = readUInt16(raf)
                         channels = readUInt16(raf).coerceAtLeast(1)
                         sampleRate = readUInt32(raf).toInt()
@@ -51,15 +52,15 @@ internal object WavSpeechEnvelope {
             val frameCount = ((totalSamples + samplesPerFrame - 1) / samplesPerFrame).coerceAtLeast(1)
             val result = ArrayList<Float>(frameCount)
             raf.seek(dataOffset)
-            repeat(frameCount) {
-                val count = minOf(samplesPerFrame, totalSamples - it * samplesPerFrame)
+            repeat(frameCount) { frameIndex ->
+                val count = minOf(samplesPerFrame, totalSamples - frameIndex * samplesPerFrame)
                 var sumSquares = 0.0
                 repeat(count.coerceAtLeast(0)) {
                     var mono = 0.0
-                    repeat(channels) {
+                    for (channel in 0 until channels) {
                         val lo = raf.read()
                         val hi = raf.read()
-                        if (lo < 0 || hi < 0) return@repeat
+                        require(lo >= 0 && hi >= 0) { "WAV audio data ended unexpectedly." }
                         val sample = ((hi shl 8) or lo).toShort().toInt()
                         mono += sample / 32768.0
                     }
