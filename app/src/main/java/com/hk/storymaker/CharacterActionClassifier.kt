@@ -35,6 +35,32 @@ internal object CharacterActionClassifier {
         "اشارہ کیا", "انگلی", "इशारा किया", "उंगली"
     ))
 
+    fun isSitting(text: String): Boolean = matches(text, listOf(
+        "baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui",
+        "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی"
+    ))
+
+    fun isLooking(text: String): Boolean = matches(text, listOf(
+        "dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar",
+        "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا"
+    ))
+
+    fun isHappy(text: String): Boolean = matches(text, listOf(
+        "khush", "muskur", "hansa", "hansi", "happy", "smiled", "smiling", "laughed", "خوش", "مسکر", "ہنسا", "हँस", "मुस्कुर"
+    ))
+
+    fun isSad(text: String): Boolean = matches(text, listOf(
+        "udaas", "roya", "royi", "rote", "sad", "crying", "cried", "wept", "غمگین", "رویا", "اداس", "उदास", "रोया", "रोई"
+    ))
+
+    fun isAngry(text: String): Boolean = matches(text, listOf(
+        "gussa", "naraz", "chillaya", "angry", "furious", "shouted", "غصہ", "ناراض", "چیخ", "गुस्सा", "नाराज़", "चिल्ला"
+    ))
+
+    fun isSurprised(text: String): Boolean = matches(text, listOf(
+        "hairan", "chonk", "surprised", "astonished", "shocked", "حیران", "چونک", "हैरान", "चौंक"
+    ))
+
     private fun matches(text: String, keywords: List<String>): Boolean {
         val normalized = text.lowercase()
         return keywords.any { normalized.contains(it) }
