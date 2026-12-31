@@ -32,6 +32,7 @@ internal object StoryScenePlanner {
             }
 
             for (sentence in sentences) {
+                if (current.isNotEmpty() && isSceneTransition(sentence)) flush()
                 if (sentence.length > MAX_SCENE_CHARS) {
                     flush()
                     val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
