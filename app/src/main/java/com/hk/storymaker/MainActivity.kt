@@ -10,6 +10,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.graphics.Color
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.text.SpannableString
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
@@ -373,6 +374,22 @@ private fun buildOfflineStory(topic: String, language: String, genre: String, du
     }
 }
 
+private fun getVideoDurationMs(file: File): Long {
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(file.absolutePath)
+        return retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            ?.toLongOrNull()
+            ?: throw IllegalStateException("MP4 duration metadata nahi mili.")
+    } finally {
+        retriever.release()
+    }
+}
+
+private fun formatDurationMs(durationMs: Long): String {
+    val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
+    return "%d:%02d".format(Locale.US, totalSeconds / 60L, totalSeconds % 60L)
+}
 private fun getAudioDurationMs(file: File): Long {
     val extractor = MediaExtractor()
     try {
@@ -685,6 +702,10 @@ fun StoryMakerScreen() {
                             if (!output.exists() || output.length() == 0L) {
                                 throw IllegalStateException("Exported MP4 file khaali ya missing hai.")
                             }
+                            val expectedDurationMs = narrationDurationsMs.sum()
+                            val actualDurationMs = getVideoDurationMs(output)
+                            val durationDifferenceMs = kotlin.math.abs(actualDurationMs - expectedDurationMs)
+                            val durationReport = "Video ${formatDurationMs(actualDurationMs)} • voice ${formatDurationMs(expectedDurationMs)}"
                             val values = ContentValues().apply {
                                 put(MediaStore.Video.Media.DISPLAY_NAME, "HK_Story_${System.currentTimeMillis()}.mp4")
                                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -706,7 +727,7 @@ fun StoryMakerScreen() {
                             narrationDir.deleteRecursively()
                             animationDir.deleteRecursively()
                             exporting = false
-                            status = "MP4 ready! Voiceover aur selected music ke saath Gallery > Movies > HK Story Maker mein save ho gayi."
+                            status = if (durationDifferenceMs > 1500L) "MP4 save ho gayi. Duration check: $durationReport • mismatch ${durationDifferenceMs}ms; is export ko dobara review karein." else "MP4 ready! $durationReport • voice/video timing match. Gallery > Movies > HK Story Maker mein save ho gayi."
                         } catch (e: Exception) {
                             pendingUri?.let { try { context.contentResolver.delete(it, null, null) } catch (_: Exception) { } }
                             output.delete()
