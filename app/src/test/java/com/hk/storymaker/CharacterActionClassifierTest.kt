@@ -43,6 +43,14 @@ class CharacterActionClassifierTest {
         assertFalse(CharacterActionClassifier.isWalking("He is dancing"))
     }
     @Test
+    fun detectsReadingInRomanHindiEnglishAndUrdu() {
+        assertTrue(CharacterActionClassifier.isReading("Woh kitaab padh raha tha"))
+        assertTrue(CharacterActionClassifier.isReading("She is reading a book"))
+        assertTrue(CharacterActionClassifier.isReading("وہ کتاب پڑھ رہا تھا"))
+        assertFalse(CharacterActionClassifier.isReading("He was running outside"))
+    }
+
+    @Test
     fun detectsPrayerAndDuaInRomanHindiEnglishAndUrdu() {
         assertTrue(CharacterActionClassifier.isPraying("Usne haath utha kar dua maangi"))
         assertTrue(CharacterActionClassifier.isPraying("He was praying quietly"))
