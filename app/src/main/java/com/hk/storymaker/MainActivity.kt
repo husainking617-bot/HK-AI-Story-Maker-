@@ -485,12 +485,17 @@ fun StoryMakerScreen() {
                     }
                     Switch(checked = captionsEnabled, onCheckedChange = { captionsEnabled = it }, enabled = !exporting)
                 }
-                    if (backgroundMusicUri != null) {
-                        TextButton(onClick = {
-                            backgroundMusicUri = null
-                            status = "Background music remove kar diya."
-                        }, enabled = !exporting) { Text("Remove") }
-                    }
+                OutlinedButton(
+                    onClick = { musicPicker.launch("audio/*") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
+                ) { Text(if (backgroundMusicUri == null) "Choose background music" else "Change background music") }
+                if (backgroundMusicUri != null) {
+                    TextButton(onClick = {
+                        backgroundMusicUri = null
+                        status = "Background music remove kar diya."
+                    }, enabled = !exporting) { Text("Remove background music") }
+                }
                 Text(
                     if (backgroundMusicUri == null) "Optional: phone se MP3/audio choose karo. Bina music ke bhi video export hoga."
                     else "Music selected: export ke dauran video ke saath loop hoga.",
