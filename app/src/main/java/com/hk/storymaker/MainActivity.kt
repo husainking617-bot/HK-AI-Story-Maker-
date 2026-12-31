@@ -64,7 +64,7 @@ private class FixedSceneCaptionOverlay(
     private val caption: String
 ) : TextOverlay() {
     override fun getText(presentationTimeUs: Long): SpannableString {
-        val safeCaption = caption.trim().take(112).chunked(24).joinToString("\n")
+        val safeCaption = SceneCaptionFormatter.format(caption)
         return SpannableString(safeCaption).apply {
             if (length > 0) {
                 setSpan(ForegroundColorSpan(Color.WHITE), 0, length, 0)
