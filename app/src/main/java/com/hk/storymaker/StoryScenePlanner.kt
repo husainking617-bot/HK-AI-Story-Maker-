@@ -19,7 +19,7 @@ internal object StoryScenePlanner {
         val scenes = mutableListOf<String>()
 
         for (paragraph in paragraphs) {
-            val sentences = paragraph.split(Regex("(?<=[.!?।؟۔])\\s+"))
+            val sentences = paragraph.split(Regex("(?<=[.!?।؟])\\s+"))
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
             var current = StringBuilder()
