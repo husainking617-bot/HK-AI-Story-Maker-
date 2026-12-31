@@ -82,6 +82,51 @@ internal object OfflineCharacterAnimator {
         return frames
     }
 
+    /** Creates a short visual cross-dissolve at a scene boundary without changing scene duration. */
+    fun blendSceneTransitionFrames(
+        context: Context,
+        previousFrameUri: Uri,
+        currentFrames: List<Uri>,
+        outputDir: File,
+        sceneIndex: Int
+    ): List<Uri> {
+        if (currentFrames.isEmpty()) return currentFrames
+        val transitionCount = minOf(4, currentFrames.size)
+        val previous = context.contentResolver.openInputStream(previousFrameUri)?.use {
+            BitmapFactory.decodeStream(it)
+        } ?: throw IllegalStateException("Previous scene frame read nahi hua.")
+        try {
+            val transitionFrames = mutableListOf<Uri>()
+            for (index in 0 until transitionCount) {
+                val current = context.contentResolver.openInputStream(currentFrames[index])?.use {
+                    BitmapFactory.decodeStream(it)
+                } ?: throw IllegalStateException("Next scene frame read nahi hua.")
+                try {
+                    val blended = Bitmap.createBitmap(current.width, current.height, Bitmap.Config.ARGB_8888)
+                    try {
+                        val canvas = Canvas(blended)
+                        canvas.drawBitmap(previous, null, RectF(0f, 0f, current.width.toFloat(), current.height.toFloat()), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                        val progress = (index + 1).toFloat() / transitionCount.toFloat()
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                            alpha = (progress * 255f).toInt().coerceIn(0, 255)
+                        }
+                        canvas.drawBitmap(current, null, RectF(0f, 0f, current.width.toFloat(), current.height.toFloat()), paint)
+                        val file = File(outputDir, "scene_${sceneIndex + 1}_transition_$index.jpg")
+                        file.outputStream().use { blended.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                        transitionFrames.add(Uri.fromFile(file))
+                    } finally {
+                        blended.recycle()
+                    }
+                } finally {
+                    current.recycle()
+                }
+            }
+            return transitionFrames + currentFrames.drop(transitionCount)
+        } finally {
+            previous.recycle()
+        }
+    }
+
     private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String, narration: String) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val phase = pose * (Math.PI.toFloat() / 4f)
