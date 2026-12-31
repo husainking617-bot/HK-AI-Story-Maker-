@@ -39,6 +39,9 @@ class CharacterActionClassifierTest {
         assertTrue(CharacterActionClassifier.isWaving("He is waving goodbye"))
         assertTrue(CharacterActionClassifier.isTalking("Usne jawab diya"))
         assertTrue(CharacterActionClassifier.isTalking("She is speaking"))
+        assertTrue(CharacterActionClassifier.isTalking("The child whispered, \"I found it!\""))
+        assertTrue(CharacterActionClassifier.isTalking("اس نے کہا، \"میں آ گیا\""))
+        assertFalse(CharacterActionClassifier.isTalking("The child walked into the room"))
         assertFalse(CharacterActionClassifier.isRunning("He sat quietly"))
         assertFalse(CharacterActionClassifier.isWalking("He is dancing"))
     }
