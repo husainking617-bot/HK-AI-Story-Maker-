@@ -53,7 +53,9 @@ internal object AutoSceneIllustrator {
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val night = kind == "street"
+        val night = kind == "street" || listOf(
+            "raat", "night", "dark", "andhera", "midnight", "रात", "رات"
+        ).any { text.contains(it) }
         p.shader = LinearGradient(0f, 0f, 0f, H.toFloat(),
             if (night) Color.rgb(13, 25, 58) else Color.rgb(92, 165, 225),
             if (night) Color.rgb(43, 50, 83) else Color.rgb(239, 190, 128), Shader.TileMode.CLAMP)
