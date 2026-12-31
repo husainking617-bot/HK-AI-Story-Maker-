@@ -257,13 +257,13 @@ internal object OfflineCharacterAnimator {
         p.strokeWidth = 43f
         p.color = jacket
         val clapGap = if (isClapping) 12f + kotlin.math.abs(sin(phase * 2f)) * 30f else 55f
-        val leftHandX = when { isRunning -> leftShoulder - 75f * cos(gesture + 1.2f); isWaving -> leftShoulder - 18f; isClapping -> cx - clapGap; isPraying -> cx - 34f; isReading -> cx - 62f; isTyping -> cx - 70f; else -> leftShoulder - 55f }
-        val leftHandY = when { isRunning -> shoulderY + 85f * sin(gesture + 1.2f); isWaving -> shoulderY - 115f + sin(phase) * 22f; isClapping -> shoulderY + 28f; isPraying -> shoulderY - 105f; isReading -> 520f + bounce; isTyping -> 520f + bounce; else -> 520f + bounce }
+        val leftHandX = when { isRunning -> leftShoulder - 75f * cos(gesture + 1.2f); isWaving -> leftShoulder - 18f; isClapping -> cx - clapGap; isPraying -> cx - 34f; isReading -> cx - 62f; isWriting -> cx - 48f; isTyping -> cx - 70f; else -> leftShoulder - 55f }
+        val leftHandY = when { isRunning -> shoulderY + 85f * sin(gesture + 1.2f); isWaving -> shoulderY - 115f + sin(phase) * 22f; isClapping -> shoulderY + 28f; isPraying -> shoulderY - 105f; isReading -> 520f + bounce; isWriting -> 515f + bounce; isTyping -> 520f + bounce; else -> 520f + bounce }
         canvas.drawLine(leftShoulder, shoulderY, leftHandX, leftHandY, p)
-        val elbowX = if (isPraying) cx + 62f else if (isReading || isTyping) cx + 80f else rightShoulder + 65f * cos(gesture + 0.35f)
-        val elbowY = if (isPraying) shoulderY - 48f else if (isReading) shoulderY + 90f else shoulderY + 65f * sin(gesture + 0.35f)
-        val handX = when { isClapping -> cx + clapGap; isPraying -> cx + 34f; isReading -> cx + 62f; isTyping -> cx + 70f; else -> elbowX + 88f * cos(gesture) }
-        val handY = when { isClapping -> shoulderY + 28f; isPraying -> shoulderY - 105f; isReading -> 520f + bounce; isTyping -> 520f + bounce; else -> elbowY + 88f * sin(gesture) }
+        val elbowX = if (isPraying) cx + 62f else if (isReading || isWriting || isTyping) cx + 80f else rightShoulder + 65f * cos(gesture + 0.35f)
+        val elbowY = if (isPraying) shoulderY - 48f else if (isReading || isWriting) shoulderY + 90f else shoulderY + 65f * sin(gesture + 0.35f)
+        val handX = when { isClapping -> cx + clapGap; isPraying -> cx + 34f; isReading -> cx + 62f; isWriting -> cx + 48f; isTyping -> cx + 70f; else -> elbowX + 88f * cos(gesture) }
+        val handY = when { isClapping -> shoulderY + 28f; isPraying -> shoulderY - 105f; isReading -> 520f + bounce; isWriting -> 515f + bounce; isTyping -> 520f + bounce; else -> elbowY + 88f * sin(gesture) }
         canvas.drawLine(rightShoulder, shoulderY, elbowX, elbowY, p)
         canvas.drawLine(elbowX, elbowY, handX, handY, p)
         p.style = Paint.Style.FILL
