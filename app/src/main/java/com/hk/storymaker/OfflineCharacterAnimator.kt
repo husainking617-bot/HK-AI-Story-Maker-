@@ -24,7 +24,7 @@ internal object OfflineCharacterAnimator {
     private const val HEIGHT = 720
     private const val POSE_COUNT = 8
 
-    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int): List<Uri> {
+    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String): List<Uri> {
         outputDir.mkdirs()
         val source = context.contentResolver.openInputStream(backgroundUri)?.use {
             BitmapFactory.decodeStream(it)
@@ -52,7 +52,7 @@ internal object OfflineCharacterAnimator {
                         Color.argb(0, 0, 0, 0), Color.argb(105, 0, 0, 0), Shader.TileMode.CLAMP)
                 }
                 canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
-                drawCharacter(canvas, pose, sceneIndex)
+                drawCharacter(canvas, pose, sceneIndex, visualStyle)
                 val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.png")
                 file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 96, it) }
                 frame.recycle()
@@ -64,17 +64,18 @@ internal object OfflineCharacterAnimator {
         return frames
     }
 
-    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int) {
+    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val phase = pose * (Math.PI.toFloat() / 4f)
         val bounce = sin(phase) * 7f
         val stride = cos(phase) * 25f
         val cx = 835f
         val headY = 272f + bounce
-        val skin = Color.rgb(214, 157, 116)
-        val skinLight = Color.rgb(246, 199, 157)
-        val jacket = Color.rgb(27, 72, 133)
-        val jacketLight = Color.rgb(65, 139, 218)
+        val cinematic = visualStyle.contains("Cinematic", ignoreCase = true)
+        val skin = if (cinematic) Color.rgb(190, 133, 98) else Color.rgb(214, 157, 116)
+        val skinLight = if (cinematic) Color.rgb(232, 181, 142) else Color.rgb(246, 199, 157)
+        val jacket = if (cinematic) Color.rgb(32, 49, 72) else Color.rgb(27, 72, 133)
+        val jacketLight = if (cinematic) Color.rgb(91, 119, 148) else Color.rgb(65, 139, 218)
 
         // Soft contact shadow.
         p.color = Color.argb(105, 0, 0, 0)
