@@ -286,17 +286,17 @@ internal object OfflineCharacterAnimator {
         // Moving arms: one relaxed arm and one expressive speaking gesture.
         val gesture = when {
             isRunning || isJumping -> arrayOf(-0.8f, -1.35f, -0.7f, -1.3f, -0.8f, -1.35f, -0.7f, -1.3f)[cyclePose]
-            isWaving -> arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[pose]
-            isPointing -> arrayOf(0.05f, 0.12f, 0.2f, 0.1f, 0.05f, 0.12f, 0.2f, 0.1f)[pose]
-            isClapping -> arrayOf(-0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f)[pose]
+            isWaving -> arrayOf(-1.2f, -1.7f, -2.0f, -1.65f, -1.15f, -1.7f, -2.0f, -1.65f)[cyclePose]
+            isPointing -> arrayOf(0.05f, 0.12f, 0.2f, 0.1f, 0.05f, 0.12f, 0.2f, 0.1f)[cyclePose]
+            isClapping -> arrayOf(-0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f)[cyclePose]
             isPraying -> -1.1f
             isWriting -> -0.7f
             isReading -> -0.85f
-            isDancing -> arrayOf(-0.5f, -1.2f, -1.8f, -1.0f, -0.4f, -1.4f, -1.9f, -0.9f)[pose]
-            isTalking -> arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[pose]
-            isSitting -> arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose]
-            isWalking -> arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose]
-            else -> arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+            isDancing -> arrayOf(-0.5f, -1.2f, -1.8f, -1.0f, -0.4f, -1.4f, -1.9f, -0.9f)[cyclePose]
+            isTalking -> arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[cyclePose]
+            isSitting -> arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[cyclePose]
+            isWalking -> arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[cyclePose]
+            else -> arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[cyclePose]
         }
         val shoulderY = 425f + bounce + bodyShift
         val leftShoulder = cx - 105f
