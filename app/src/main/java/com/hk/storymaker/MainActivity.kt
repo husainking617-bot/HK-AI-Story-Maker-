@@ -733,7 +733,7 @@ fun StoryMakerScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("H.K AI Story Maker", style = MaterialTheme.typography.headlineMedium)
-                Text("Story studio • Auto Visuals • Voice-synced scenes • MP4 export")
+                Text("Story studio • Scene planner • Auto Visuals • Voice-synced scenes • MP4 export")
                 Text("Smart Story Builder", style = MaterialTheme.typography.titleLarge)
                 Text("Topic likho aur ek complete scene-wise story banao. Ye offline template builder hai; internet AI generation nahi.")
                 OutlinedTextField(
