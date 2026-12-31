@@ -239,15 +239,16 @@ internal object OfflineCharacterAnimator {
         canvas.drawLine(cx - 48f + faceX, headY - 18f, cx - 18f + faceX, headY - 22f, p)
         canvas.drawLine(cx + 18f + faceX, headY - 22f, cx + 48f + faceX, headY - 18f, p)
 
-        // Mouth alternates open/closed to suggest speech (not true audio lip-sync).
+        // Keep the mouth closed for non-speaking actions; animate only when
+        // the scene narration explicitly describes dialogue (visual cue, not audio lip-sync).
         p.style = Paint.Style.FILL
         p.color = Color.rgb(112, 42, 43)
-        if (pose % 2 == 0) {
+        if (isTalking && pose % 2 == 0) {
             canvas.drawOval(RectF(cx - 17f + faceX, headY + 38f, cx + 17f + faceX, headY + 61f), p)
         } else {
             p.style = Paint.Style.STROKE
-            p.strokeWidth = 6f
-            canvas.drawArc(RectF(cx - 22f + faceX, headY + 36f, cx + 22f + faceX, headY + 62f), 10f, 160f, false, p)
+            p.strokeWidth = 5f
+            canvas.drawArc(RectF(cx - 18f + faceX, headY + 42f, cx + 18f + faceX, headY + 59f), 10f, 160f, false, p)
         }
         p.shader = null
     }
