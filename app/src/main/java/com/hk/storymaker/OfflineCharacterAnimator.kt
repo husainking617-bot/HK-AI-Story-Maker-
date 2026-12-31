@@ -24,7 +24,7 @@ internal object OfflineCharacterAnimator {
     private const val HEIGHT = 720
     private const val POSE_COUNT = 8
 
-    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String): List<Uri> {
+    fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String, narration: String): List<Uri> {
         outputDir.mkdirs()
         // Decode very large phone photos at a bounded size to avoid memory spikes.
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -65,7 +65,7 @@ internal object OfflineCharacterAnimator {
                         Color.argb(0, 0, 0, 0), Color.argb(105, 0, 0, 0), Shader.TileMode.CLAMP)
                 }
                 canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
-                drawCharacter(canvas, pose, sceneIndex, visualStyle)
+                drawCharacter(canvas, pose, sceneIndex, visualStyle, narration)
                 val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.jpg")
                 try {
                     file.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, 92, it) }
@@ -80,13 +80,19 @@ internal object OfflineCharacterAnimator {
         return frames
     }
 
-    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String) {
+    private fun drawCharacter(canvas: Canvas, pose: Int, sceneIndex: Int, visualStyle: String, narration: String) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val phase = pose * (Math.PI.toFloat() / 4f)
-        val bounce = sin(phase) * 7f
-        val stride = cos(phase) * 25f
+        val actionText = narration.lowercase()
+        val isSitting = listOf("baitha", "baithi", "sitting", "sit down", "chair", "बैठ", "بیٹھ").any { actionText.contains(it) }
+        val isWalking = listOf("chala", "chal raha", "walking", "walked", "चल", "دوڑ", "چل رہا").any { actionText.contains(it) }
+        val isLooking = listOf("dekha", "dekh raha", "looking", "looked", "nazar", "देख", "دیکھ").any { actionText.contains(it) }
+        val bounce = if (isSitting) sin(phase) * 2f else sin(phase) * 7f
+        val stride = if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
         val cx = 835f
-        val headY = 272f + bounce
+        val bodyShift = if (isSitting) 38f else 0f
+        val headY = 272f + bounce + bodyShift
+        val lookShift = if (isLooking) (if (pose < 4) 15f else -15f) else 0f
         val cinematic = visualStyle.contains("Cinematic", ignoreCase = true)
         val skin = if (cinematic) Color.rgb(190, 133, 98) else Color.rgb(214, 157, 116)
         val skinLight = if (cinematic) Color.rgb(232, 181, 142) else Color.rgb(246, 199, 157)
@@ -101,8 +107,10 @@ internal object OfflineCharacterAnimator {
         p.strokeCap = Paint.Cap.ROUND
         p.strokeWidth = 48f
         p.color = Color.rgb(25, 31, 48)
-        canvas.drawLine(cx - 42f, 515f + bounce, cx - 64f + stride, 642f, p)
-        canvas.drawLine(cx + 42f, 515f + bounce, cx + 64f - stride, 642f, p)
+        val legTop = 515f + bounce + bodyShift
+        val legBottom = if (isSitting) 635f else 642f
+        canvas.drawLine(cx - 42f, legTop, cx - 64f + stride, legBottom, p)
+        canvas.drawLine(cx + 42f, legTop, cx + 64f - stride, legBottom, p)
         p.strokeWidth = 24f
         p.color = Color.rgb(18, 22, 32)
         canvas.drawLine(cx - 64f + stride, 642f, cx - 105f + stride, 650f, p)
@@ -136,8 +144,8 @@ internal object OfflineCharacterAnimator {
         p.style = Paint.Style.FILL
 
         // Moving arms: one relaxed arm and one expressive speaking gesture.
-        val gesture = arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
-        val shoulderY = 425f + bounce
+        val gesture = if (isSitting) arrayOf(-0.1f, -0.25f, -0.4f, -0.2f, -0.1f, -0.35f, -0.2f, -0.1f)[pose] else if (isWalking) arrayOf(-0.5f, -0.9f, -0.4f, -0.8f, -0.5f, -0.9f, -0.4f, -0.8f)[pose] else arrayOf(-0.25f, -0.72f, -1.12f, -1.42f, -1.05f, -0.55f, -0.15f, -0.65f)[pose]
+        val shoulderY = 425f + bounce + bodyShift
         val leftShoulder = cx - 105f
         val rightShoulder = cx + 105f
         p.style = Paint.Style.STROKE
@@ -168,7 +176,7 @@ internal object OfflineCharacterAnimator {
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(cx - 85f, headY - 75f, cx + 80f, headY + 100f,
             skinLight, skin, Shader.TileMode.CLAMP)
-        canvas.drawOval(RectF(cx - 83f, headY - 92f, cx + 83f, headY + 92f), p)
+        canvas.drawOval(RectF(cx - 83f + lookShift, headY - 92f, cx + 83f + lookShift, headY + 92f), p)
         p.shader = null
         p.color = Color.argb(38, 160, 70, 55)
         canvas.drawOval(RectF(cx - 67f, headY + 22f, cx - 36f, headY + 43f), p)
@@ -196,8 +204,8 @@ internal object OfflineCharacterAnimator {
             canvas.drawLine(cx - 40f, headY + 1f, cx - 20f, headY + 1f, p)
             canvas.drawLine(cx + 20f, headY + 1f, cx + 40f, headY + 1f, p)
         } else {
-            canvas.drawOval(RectF(cx - 42f, headY - 8f, cx - 20f, headY + 18f), p)
-            canvas.drawOval(RectF(cx + 20f, headY - 8f, cx + 42f, headY + 18f), p)
+            canvas.drawOval(RectF(cx - 42f + lookShift, headY - 8f, cx - 20f + lookShift, headY + 18f), p)
+            canvas.drawOval(RectF(cx + 20f + lookShift, headY - 8f, cx + 42f + lookShift, headY + 18f), p)
             p.color = Color.WHITE
             canvas.drawCircle(cx - 32f, headY + 1f, 4f, p)
             canvas.drawCircle(cx + 30f, headY + 1f, 4f, p)
