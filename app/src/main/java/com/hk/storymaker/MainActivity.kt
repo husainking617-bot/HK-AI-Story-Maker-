@@ -110,21 +110,32 @@ private fun buildOfflineStory(topic: String, language: String, genre: String): L
             "Usne sabko bataya ke halaat nahi, insaan ki himmat uska mustaqbil banati hai."
         )
     }
+    val sceneDetails = listOf(
+        "Usne apne aas paas ke halaat ko gaur se dekha aur samjha ke har faisle ka ek asar hota hai.",
+        "Uske zehan mein kai sawaal aaye, lekin usne jaldbazi karne ke bajaye saboot aur sach ko samajhna chaha.",
+        "Woh har chhoti baat yaad rakhta gaya, kyunki use maloom tha ke aage yehi baatein kaam aayengi.",
+        "Mushkil waqt mein bhi usne apne qareebi logon ki baat suni aur apni galti sudharne ki koshish ki.",
+        "Usne himmat nahi haari aur ek ek karke apne saamne aane wale maslon ka hal dhoondta raha.",
+        "Is tajurbe ne use sikhaya ke sirf sochna kaafi nahi, sahi waqt par amal karna bhi zaroori hai.",
+        "Jab usne peeche mud kar dekha to use apni mehnat aur safar ki asli qeemat samajh aayi.",
+        "Aakhir mein usne apni seekh doosron ke saath baanti taake woh bhi behtar faisle kar saken."
+    )
+    val expanded = hi.mapIndexed { index, line -> "$line ${sceneDetails[index]}" }
     if (language == "English") {
-        return hi.map { line ->
+        return expanded.map { line ->
             line.replace("Ek din", "One day").replace("Usne", "He").replace("uski", "his")
                 .replace("mushkil", "challenge").replace("mehnat", "hard work")
                 .replace("kamyabi", "success").replace("kahani", "story")
         }
     }
     if (language == "Urdu") {
-        return hi.map { line ->
+        return expanded.map { line ->
             line.replace("Ek din", "ایک دن").replace("Usne", "اس نے")
                 .replace("kahani", "کہانی").replace("mehnat", "محنت")
                 .replace("kamyabi", "کامیابی")
         }
     }
-    return hi
+    return expanded
 }
 
 
