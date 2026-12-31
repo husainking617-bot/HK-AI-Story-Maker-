@@ -92,6 +92,7 @@ internal object OfflineCharacterAnimator {
         val isClapping = CharacterActionClassifier.isClapping(actionText)
         val isPraying = CharacterActionClassifier.isPraying(actionText)
         val isReading = CharacterActionClassifier.isReading(actionText)
+        val isWriting = CharacterActionClassifier.isWriting(actionText)
         val isTyping = CharacterActionClassifier.isTyping(actionText)
         val isWalking = !isRunning && !isJumping && CharacterActionClassifier.isWalking(actionText)
         val isWaving = CharacterActionClassifier.isWaving(actionText)
@@ -202,6 +203,24 @@ internal object OfflineCharacterAnimator {
             p.style = Paint.Style.FILL
         }
 
+        // Notebook and pen prop for handwriting scenes.
+        if (isWriting) {
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(239, 232, 210)
+            canvas.drawRoundRect(RectF(cx - 105f, 470f + bounce, cx + 105f, 550f + bounce), 7f, 7f, p)
+            p.color = Color.rgb(80, 105, 145)
+            p.strokeWidth = 3f
+            p.style = Paint.Style.STROKE
+            for (line in 0..3) {
+                val y = 488f + line * 14f + bounce
+                canvas.drawLine(cx - 82f, y, cx + 78f, y, p)
+            }
+            p.color = Color.rgb(202, 153, 70)
+            p.strokeWidth = 8f
+            canvas.drawLine(cx + 45f, 450f + bounce, cx + 5f, 520f + bounce, p)
+            p.style = Paint.Style.FILL
+        }
+
         // Laptop/tablet prop for typing scenes.
         if (isTyping) {
             p.style = Paint.Style.FILL
@@ -222,6 +241,7 @@ internal object OfflineCharacterAnimator {
             isPointing -> arrayOf(0.05f, 0.12f, 0.2f, 0.1f, 0.05f, 0.12f, 0.2f, 0.1f)[pose]
             isClapping -> arrayOf(-0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f, -0.15f, -0.45f)[pose]
             isPraying -> -1.1f
+            isWriting -> -0.7f
             isReading -> -0.85f
             isDancing -> arrayOf(-0.5f, -1.2f, -1.8f, -1.0f, -0.4f, -1.4f, -1.9f, -0.9f)[pose]
             isTalking -> arrayOf(-0.25f, -0.8f, -1.35f, -1.0f, -0.3f, -0.9f, -1.4f, -0.8f)[pose]
