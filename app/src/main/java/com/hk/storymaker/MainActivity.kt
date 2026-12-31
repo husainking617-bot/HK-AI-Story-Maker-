@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.audio.VolumeAudioProcessor
+import androidx.media3.effect.Volume
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -348,7 +348,7 @@ fun StoryMakerScreen() {
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
             val narrationItems = narrationFiles.map { file ->
-                val volumeProcessor = VolumeAudioProcessor().apply { setVolume(narrationVolume) }
+                val volumeProcessor = Volume(narrationVolume)
                 EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(file)))
                     .setEffects(Effects(listOf(volumeProcessor), emptyList()))
                     .build()
@@ -356,7 +356,7 @@ fun StoryMakerScreen() {
             val narrationSequence = EditedMediaItemSequence(narrationItems)
             val musicUri = backgroundMusicUri
             val composition = if (musicUri != null) {
-                val musicProcessor = VolumeAudioProcessor().apply { setVolume(musicVolume) }
+                val musicProcessor = Volume(musicVolume)
                 val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
                     .setEffects(Effects(listOf(musicProcessor), emptyList()))
                     .build()
