@@ -189,12 +189,6 @@ fun StoryMakerScreen() {
                         FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })
                     }
                 }
-                Text("Voice", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Male", "Female", "Default").forEach { item ->
-                        FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })
-                    }
-                }
                 Text("Target duration", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("2 minutes", "3 minutes", "5 minutes").forEach { item ->
