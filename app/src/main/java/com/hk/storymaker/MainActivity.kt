@@ -680,11 +680,37 @@ fun StoryMakerScreen() {
                         } else {
                             Effects(emptyList(), emptyList())
                         }
-                        videoItems.add(
-                            EditedMediaItem.Builder(MediaItem.fromUri(scene.video))
-                                .setEffects(aiVideoEffects)
-                                .build()
-                        )
+
+                        // Wan clips are short. Repeat the generated motion clip so this scene
+                        // remains visible for the full length of its matching narration.
+                        val clipFile = scene.video.path?.let(::File)
+                            ?: throw IllegalStateException("AI scene video ka local file path nahi mila.")
+                        val clipDurationMs = getVideoDurationMs(clipFile)
+                        if (clipDurationMs <= 0L) {
+                            throw IllegalStateException("AI scene video ki duration invalid hai.")
+                        }
+                        var remainingSceneMs = narrationDurationsMs[index]
+                        while (remainingSceneMs > 0L) {
+                            val segmentDurationMs = minOf(clipDurationMs, remainingSceneMs)
+                            val segmentItem = if (segmentDurationMs < clipDurationMs) {
+                                MediaItem.Builder()
+                                    .setUri(scene.video)
+                                    .setClippingConfiguration(
+                                        MediaItem.ClippingConfiguration.Builder()
+                                            .setEndPositionMs(segmentDurationMs)
+                                            .build()
+                                    )
+                                    .build()
+                            } else {
+                                MediaItem.fromUri(scene.video)
+                            }
+                            videoItems.add(
+                                EditedMediaItem.Builder(segmentItem)
+                                    .setEffects(aiVideoEffects)
+                                    .build()
+                            )
+                            remainingSceneMs -= segmentDurationMs
+                        }
                         previousSceneLastFrame = null
                         return@forEachIndexed
                     }
