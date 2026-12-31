@@ -233,11 +233,7 @@ fun StoryMakerScreen() {
         val musicUri = backgroundMusicUri
         val composition = if (musicUri != null) {
             val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
-            val musicSequence = EditedMediaItemSequence
-                .withAudioFrom(listOf(musicItem))
-                .buildUpon()
-                .setIsLooping(true)
-                .build()
+            val musicSequence = EditedMediaItemSequence(listOf(musicItem), true)
             Composition.Builder(sequence, musicSequence).build()
         } else {
             Composition.Builder(sequence).build()
