@@ -11,10 +11,18 @@ class StoryScenePlannerTest {
     }
 
     @Test
-    fun separatesSentencesAndParagraphs() {
+    fun keepsSentencesInSameParagraphTogether() {
         assertEquals(
-            listOf("पहला दृश्य।", "दूसरा दृश्य!", "तीसरा दृश्य؟"),
-            StoryScenePlanner.split("पहला दृश्य। दूसरा दृश्य!\nतीसरा दृश्य؟")
+            listOf("पहला दृश्य। दूसरा दृश्य!"),
+            StoryScenePlanner.split("पहला दृश्य। दूसरा दृश्य!")
+        )
+    }
+
+    @Test
+    fun separatesParagraphsIntoScenes() {
+        assertEquals(
+            listOf("पहला दृश्य। दूसरा दृश्य!", "तीसरा दृश्य؟"),
+            StoryScenePlanner.split("पहला दृश्य। दूसरा दृश्य!\n\nतीसरा दृश्य؟")
         )
     }
 
