@@ -137,28 +137,28 @@ internal object OfflineCharacterAnimator {
         // Neck behind the jacket.
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(cx - 24f, 350f, cx + 30f, 410f, skinLight, skin, Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(RectF(cx - 32f, 340f + bounce, cx + 32f, 414f + bounce), 20f, 20f, p)
+        canvas.drawRoundRect(RectF(cx - 32f, 340f + bounce + bodyShift, cx + 32f, 414f + bounce + bodyShift), 20f, 20f, p)
         p.shader = null
 
         // Jacket with a shaded, rounded silhouette.
         p.shader = LinearGradient(cx - 115f, 385f, cx + 125f, 570f,
             jacketLight, jacket, Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(RectF(cx - 120f, 378f + bounce, cx + 120f, 570f + bounce), 62f, 62f, p)
+        canvas.drawRoundRect(RectF(cx - 120f, 378f + bounce + bodyShift, cx + 120f, 570f + bounce + bodyShift), 62f, 62f, p)
         p.shader = null
         p.color = Color.rgb(230, 235, 246)
         val shirt = Path().apply {
-            moveTo(cx - 34f, 390f + bounce)
-            lineTo(cx, 448f + bounce)
-            lineTo(cx + 34f, 390f + bounce)
-            lineTo(cx + 18f, 490f + bounce)
-            lineTo(cx - 18f, 490f + bounce)
+            moveTo(cx - 34f, 390f + bounce + bodyShift)
+            lineTo(cx, 448f + bounce + bodyShift)
+            lineTo(cx + 34f, 390f + bounce + bodyShift)
+            lineTo(cx + 18f, 490f + bounce + bodyShift)
+            lineTo(cx - 18f, 490f + bounce + bodyShift)
             close()
         }
         canvas.drawPath(shirt, p)
         p.color = Color.rgb(218, 174, 79)
         p.strokeWidth = 7f
         p.style = Paint.Style.STROKE
-        canvas.drawLine(cx, 400f + bounce, cx, 548f + bounce, p)
+        canvas.drawLine(cx, 400f + bounce + bodyShift, cx, 548f + bounce + bodyShift, p)
         p.style = Paint.Style.FILL
 
         // Moving arms: one relaxed arm and one expressive speaking gesture.
