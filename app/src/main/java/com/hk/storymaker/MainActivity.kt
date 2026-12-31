@@ -1,7 +1,9 @@
 package com.hk.storymaker
 
+import android.content.ContentValues
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,6 +16,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import java.io.File
 import java.util.Locale
 
 data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
@@ -25,6 +37,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun StoryMakerScreen() {
     var language by remember { mutableStateOf("Hindi") }
@@ -34,14 +47,13 @@ fun StoryMakerScreen() {
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
     var voiceReady by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Apni kahani likho, scenes banao aur voice suno.") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     DisposableEffect(context) {
-        val engine = TextToSpeech(context) { result ->
-            voiceReady = result == TextToSpeech.SUCCESS
-        }
+        val engine = TextToSpeech(context) { result -> voiceReady = result == TextToSpeech.SUCCESS }
         tts = engine
         onDispose { engine.stop(); engine.shutdown(); tts = null }
     }
@@ -73,6 +85,76 @@ fun StoryMakerScreen() {
         }
     }
 
+    fun exportStory() {
+        val chosen = scenes.filter { it.text.isNotBlank() }
+        if (chosen.isEmpty()) { status = "Pehle story scenes likho."; return }
+        if (chosen.any { it.image == null }) {
+            status = "MP4 banane se pehle har scene mein ek image attach karo."
+            return
+        }
+        if (exporting) return
+        exporting = true
+        status = "Ek hi MP4 video export ho raha hai. App ko band na karein."
+        val totalMs = when (duration) {
+            "3 minutes" -> 180_000L
+            "5 minutes" -> 300_000L
+            else -> 120_000L
+        }
+        val eachMs = totalMs / chosen.size
+        val items = chosen.map { scene ->
+            val mediaItem = MediaItem.Builder()
+                .setUri(scene.image!!)
+                .setImageDurationMs(eachMs)
+                .build()
+            EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
+        }
+        val sequence = EditedMediaItemSequence.withVideoFrom(items)
+        val composition = Composition.Builder(sequence).build()
+        val output = File(context.cacheDir, "hk_story_${System.currentTimeMillis()}.mp4")
+        val transformer = Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    try {
+                        val values = ContentValues().apply {
+                            put(MediaStore.Video.Media.DISPLAY_NAME, "HK_Story_${System.currentTimeMillis()}.mp4")
+                            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                            put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/HK Story Maker")
+                            put(MediaStore.Video.Media.IS_PENDING, 1)
+                        }
+                        val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+                            ?: throw IllegalStateException("Gallery mein file save nahi ho saki.")
+                        context.contentResolver.openOutputStream(uri)?.use { sink ->
+                            output.inputStream().use { source -> source.copyTo(sink) }
+                        } ?: throw IllegalStateException("Video file write nahi hui.")
+                        values.clear()
+                        values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                        context.contentResolver.update(uri, values, null, null)
+                        output.delete()
+                        exporting = false
+                        status = "MP4 ready! Gallery > Movies > HK Story Maker mein mil jayegi. (Images slideshow; voice/music abhi export mein nahi.)"
+                    } catch (e: Exception) {
+                        exporting = false
+                        status = "Video bana, lekin Gallery save error: ${e.message}"
+                    }
+                }
+
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    exporting = false
+                    status = "Export error: ${exportException.message ?: "unknown error"}"
+                    output.delete()
+                }
+            })
+            .build()
+        try {
+            transformer.start(composition, output.absolutePath)
+        } catch (e: Exception) {
+            exporting = false
+            status = "Export start nahi hua: ${e.message}"
+            output.delete()
+        }
+    }
+
     MaterialTheme {
         Scaffold { padding ->
             Column(
@@ -80,7 +162,7 @@ fun StoryMakerScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("H.K AI Story Maker", style = MaterialTheme.typography.headlineMedium)
-                Text("Story studio • Scene editor • Voice preview")
+                Text("Story studio • Scene editor • Voice preview • MP4 export")
                 Text("Language", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Hindi", "Urdu", "English").forEach { item ->
@@ -99,7 +181,7 @@ fun StoryMakerScreen() {
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
                     }
                 }
-                Divider()
+                HorizontalDivider()
                 Text("Scenes (${scenes.size})", style = MaterialTheme.typography.titleLarge)
                 scenes.forEachIndexed { index, scene ->
                     Card(Modifier.fillMaxWidth()) {
@@ -115,10 +197,7 @@ fun StoryMakerScreen() {
                             Text(if (scene.image == null) "Image: abhi nahi lagi" else "Image attached")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { pickingForId = scene.id; imagePicker.launch("image/*") }) { Text("Add image") }
-                                OutlinedButton(
-                                    onClick = { if (scene.text.isNotBlank()) speak(scene.text) },
-                                    enabled = scene.text.isNotBlank()
-                                ) { Text("Play voice") }
+                                OutlinedButton(onClick = { if (scene.text.isNotBlank()) speak(scene.text) }, enabled = scene.text.isNotBlank()) { Text("Play voice") }
                             }
                             if (scenes.size > 1) {
                                 TextButton(onClick = { scenes = scenes.filterNot { it.id == scene.id } }) { Text("Remove scene") }
@@ -128,20 +207,23 @@ fun StoryMakerScreen() {
                 }
                 OutlinedButton(
                     onClick = { scenes = scenes + StoryScene(nextId, ""); nextId += 1 },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !exporting
                 ) { Text("+ Add scene") }
                 Button(
                     onClick = {
                         val script = scenes.mapIndexedNotNull { i, s -> s.text.takeIf { it.isNotBlank() }?.let { "Scene ${i + 1}: $it" } }.joinToString("\n\n")
-                        if (script.isBlank()) status = "Pehle scenes mein story likho."
-                        else speak(script)
+                        if (script.isBlank()) status = "Pehle scenes mein story likho." else speak(script)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = scenes.any { it.text.isNotBlank() }
+                    enabled = scenes.any { it.text.isNotBlank() } && !exporting
                 ) { Text("Play full story voice") }
+                Button(onClick = { exportStory() }, modifier = Modifier.fillMaxWidth(), enabled = !exporting) {
+                    Text(if (exporting) "Exporting..." else "Create one MP4 video")
+                }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Is version mein scene editing, phone TTS voice preview aur image attach karna available hai. AI image generation aur MP4 video export abhi add nahi hue hain.",
+                    "Current export: selected scene images ka ek continuous 2/3/5-minute slideshow MP4. AI image generation, voiceover/music muxing aur animated transitions abhi next development steps hain.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
