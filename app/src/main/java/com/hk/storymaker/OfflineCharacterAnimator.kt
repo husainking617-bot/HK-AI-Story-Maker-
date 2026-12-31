@@ -26,8 +26,21 @@ internal object OfflineCharacterAnimator {
 
     fun renderPoseFrames(context: Context, backgroundUri: Uri, outputDir: File, sceneIndex: Int, visualStyle: String): List<Uri> {
         outputDir.mkdirs()
+        // Decode very large phone photos at a bounded size to avoid memory spikes.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(backgroundUri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        }
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > 2560 || bounds.outHeight / sampleSize > 1440) {
+            sampleSize *= 2
+        }
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
         val source = context.contentResolver.openInputStream(backgroundUri)?.use {
-            BitmapFactory.decodeStream(it)
+            BitmapFactory.decodeStream(it, null, decodeOptions)
         } ?: throw IllegalStateException("Scene ${sceneIndex + 1} ki image read nahi hui.")
         val frames = mutableListOf<Uri>()
         try {
@@ -53,9 +66,12 @@ internal object OfflineCharacterAnimator {
                 }
                 canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
                 drawCharacter(canvas, pose, sceneIndex, visualStyle)
-                val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.png")
-                file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 96, it) }
-                frame.recycle()
+                val file = File(outputDir, "scene_${sceneIndex + 1}_pose_$pose.jpg")
+                try {
+                    file.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                } finally {
+                    frame.recycle()
+                }
                 frames.add(Uri.fromFile(file))
             }
         } finally {
