@@ -99,6 +99,17 @@ internal object OfflineCharacterAnimator {
         val jacket = if (cinematic) Color.rgb(32, 49, 72) else Color.rgb(27, 72, 133)
         val jacketLight = if (cinematic) Color.rgb(91, 119, 148) else Color.rgb(65, 139, 218)
 
+        // Chair silhouette gives seated scenes a distinct posture.
+        if (isSitting) {
+            p.color = Color.rgb(55, 64, 82)
+            p.strokeWidth = 18f
+            p.strokeCap = Paint.Cap.ROUND
+            canvas.drawLine(cx + 112f, 475f, cx + 145f, 650f, p)
+            canvas.drawLine(cx - 112f, 575f, cx - 140f, 650f, p)
+            canvas.drawRoundRect(RectF(cx - 132f, 545f, cx + 132f, 580f), 14f, 14f, p)
+            canvas.drawRoundRect(RectF(cx + 95f, 350f, cx + 130f, 570f), 16f, 16f, p)
+        }
+
         // Soft contact shadow.
         p.color = Color.argb(105, 0, 0, 0)
         canvas.drawOval(RectF(cx - 170f, 650f, cx + 170f, 696f), p)
@@ -109,8 +120,15 @@ internal object OfflineCharacterAnimator {
         p.color = Color.rgb(25, 31, 48)
         val legTop = 515f + bounce + bodyShift
         val legBottom = if (isSitting) 635f else 642f
-        canvas.drawLine(cx - 42f, legTop, cx - 64f + stride, legBottom, p)
-        canvas.drawLine(cx + 42f, legTop, cx + 64f - stride, legBottom, p)
+        if (isSitting) {
+            canvas.drawLine(cx - 42f, legTop, cx - 105f, 585f, p)
+            canvas.drawLine(cx - 105f, 585f, cx - 120f, 642f, p)
+            canvas.drawLine(cx + 42f, legTop, cx + 105f, 585f, p)
+            canvas.drawLine(cx + 105f, 585f, cx + 120f, 642f, p)
+        } else {
+            canvas.drawLine(cx - 42f, legTop, cx - 64f + stride, legBottom, p)
+            canvas.drawLine(cx + 42f, legTop, cx + 64f - stride, legBottom, p)
+        }
         p.strokeWidth = 24f
         p.color = Color.rgb(18, 22, 32)
         canvas.drawLine(cx - 64f + stride, 642f, cx - 105f + stride, 650f, p)
@@ -172,28 +190,29 @@ internal object OfflineCharacterAnimator {
                 handX + finger * 12f, handY - 30f - (if (finger == 0) 8f else 0f), p)
         }
 
-        // Face with subtle highlight and cheek shading.
+        // Face and all facial details move together when looking aside.
+        val faceX = lookShift
         p.style = Paint.Style.FILL
         p.shader = LinearGradient(cx - 85f, headY - 75f, cx + 80f, headY + 100f,
             skinLight, skin, Shader.TileMode.CLAMP)
         canvas.drawOval(RectF(cx - 83f + lookShift, headY - 92f, cx + 83f + lookShift, headY + 92f), p)
         p.shader = null
         p.color = Color.argb(38, 160, 70, 55)
-        canvas.drawOval(RectF(cx - 67f, headY + 22f, cx - 36f, headY + 43f), p)
-        canvas.drawOval(RectF(cx + 36f, headY + 22f, cx + 67f, headY + 43f), p)
+        canvas.drawOval(RectF(cx - 67f + faceX, headY + 22f, cx - 36f + faceX, headY + 43f), p)
+        canvas.drawOval(RectF(cx + 36f + faceX, headY + 22f, cx + 67f + faceX, headY + 43f), p)
 
         // Styled hair and side locks.
         p.color = Color.rgb(35, 27, 26)
         val hair = Path().apply {
-            moveTo(cx - 82f, headY - 18f)
-            cubicTo(cx - 102f, headY - 115f, cx + 25f, headY - 128f, cx + 82f, headY - 48f)
-            lineTo(cx + 78f, headY - 12f)
-            cubicTo(cx + 35f, headY - 48f, cx - 8f, headY - 55f, cx - 82f, headY - 18f)
+            moveTo(cx - 82f + faceX, headY - 18f)
+            cubicTo(cx - 102f + faceX, headY - 115f, cx + 25f + faceX, headY - 128f, cx + 82f + faceX, headY - 48f)
+            lineTo(cx + 78f + faceX, headY - 12f)
+            cubicTo(cx + 35f + faceX, headY - 48f, cx - 8f + faceX, headY - 55f, cx - 82f + faceX, headY - 18f)
             close()
         }
         canvas.drawPath(hair, p)
-        canvas.drawOval(RectF(cx - 84f, headY - 36f, cx - 66f, headY + 30f), p)
-        canvas.drawOval(RectF(cx + 66f, headY - 38f, cx + 84f, headY + 28f), p)
+        canvas.drawOval(RectF(cx - 84f + faceX, headY - 36f, cx - 66f + faceX, headY + 30f), p)
+        canvas.drawOval(RectF(cx + 66f + faceX, headY - 38f, cx + 84f + faceX, headY + 28f), p)
 
         // Blinking eyes and eyebrows.
         p.color = Color.rgb(48, 35, 30)
@@ -201,29 +220,29 @@ internal object OfflineCharacterAnimator {
         p.strokeCap = Paint.Cap.ROUND
         val blink = pose == 3
         if (blink) {
-            canvas.drawLine(cx - 40f, headY + 1f, cx - 20f, headY + 1f, p)
-            canvas.drawLine(cx + 20f, headY + 1f, cx + 40f, headY + 1f, p)
+            canvas.drawLine(cx - 40f + faceX, headY + 1f, cx - 20f + faceX, headY + 1f, p)
+            canvas.drawLine(cx + 20f + faceX, headY + 1f, cx + 40f + faceX, headY + 1f, p)
         } else {
             canvas.drawOval(RectF(cx - 42f + lookShift, headY - 8f, cx - 20f + lookShift, headY + 18f), p)
             canvas.drawOval(RectF(cx + 20f + lookShift, headY - 8f, cx + 42f + lookShift, headY + 18f), p)
             p.color = Color.WHITE
-            canvas.drawCircle(cx - 32f, headY + 1f, 4f, p)
-            canvas.drawCircle(cx + 30f, headY + 1f, 4f, p)
+            canvas.drawCircle(cx - 32f + faceX, headY + 1f, 4f, p)
+            canvas.drawCircle(cx + 30f + faceX, headY + 1f, 4f, p)
         }
         p.color = Color.rgb(55, 34, 29)
         p.strokeWidth = 8f
-        canvas.drawLine(cx - 48f, headY - 18f, cx - 18f, headY - 22f, p)
-        canvas.drawLine(cx + 18f, headY - 22f, cx + 48f, headY - 18f, p)
+        canvas.drawLine(cx - 48f + faceX, headY - 18f, cx - 18f + faceX, headY - 22f, p)
+        canvas.drawLine(cx + 18f + faceX, headY - 22f, cx + 48f + faceX, headY - 18f, p)
 
         // Mouth alternates open/closed to suggest speech (not true audio lip-sync).
         p.style = Paint.Style.FILL
         p.color = Color.rgb(112, 42, 43)
         if (pose % 2 == 0) {
-            canvas.drawOval(RectF(cx - 17f, headY + 38f, cx + 17f, headY + 61f), p)
+            canvas.drawOval(RectF(cx - 17f + faceX, headY + 38f, cx + 17f + faceX, headY + 61f), p)
         } else {
             p.style = Paint.Style.STROKE
             p.strokeWidth = 6f
-            canvas.drawArc(RectF(cx - 22f, headY + 36f, cx + 22f, headY + 62f), 10f, 160f, false, p)
+            canvas.drawArc(RectF(cx - 22f + faceX, headY + 36f, cx + 22f + faceX, headY + 62f), 10f, 160f, false, p)
         }
         p.shader = null
     }
