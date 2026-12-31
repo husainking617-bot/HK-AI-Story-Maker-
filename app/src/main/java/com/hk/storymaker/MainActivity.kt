@@ -610,7 +610,7 @@ fun StoryMakerScreen() {
                 var remainingMs = narrationDurationsMs[index]
                 var frameIndex = 0
                 while (remainingMs > 0) {
-                    val frameDurationMs = minOf(500L, remainingMs)
+                    val frameDurationMs = minOf(100L, remainingMs)
                     val mediaItem = MediaItem.Builder()
                         .setUri(poseFrames[frameIndex % poseFrames.size])
                         .setImageDurationMs(frameDurationMs)
