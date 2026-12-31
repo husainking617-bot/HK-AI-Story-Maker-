@@ -84,9 +84,9 @@ internal object OfflineCharacterAnimator {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val phase = pose * (Math.PI.toFloat() / 4f)
         val actionText = narration.lowercase()
-        val isSitting = listOf("baitha", "baithi", "sitting", "sit down", "chair", "बैठ", "بیٹھ").any { actionText.contains(it) }
-        val isWalking = listOf("chala", "chal raha", "walking", "walked", "चल", "دوڑ", "چل رہا").any { actionText.contains(it) }
-        val isLooking = listOf("dekha", "dekh raha", "looking", "looked", "nazar", "देख", "دیکھ").any { actionText.contains(it) }
+        val isSitting = listOf("baitha", "baithi", "baith gaya", "baith gayi", "baith kar", "baithne laga", "baithi hui", "sitting", "sit down", "sat down", "sits", "chair", "बैठ", "بیٹھ", "بیٹھ گیا", "بیٹھی").any { actionText.contains(it) }
+        val isWalking = listOf("chala", "chali", "chalta", "chalti", "chal raha", "chal rahi", "chalne laga", "chalte hue", "chal pada", "dauda", "daudi", "daud raha", "running", "run", "walking", "walked", "walks", "चल", "दौड़", "دوڑ", "چل رہا", "چلتی", "چلنے لگا").any { actionText.contains(it) }
+        val isLooking = listOf("dekha", "dekhi", "dekh raha", "dekh rahi", "dekhne laga", "mudkar dekha", "ghoor", "nigah", "nazar", "looked", "looking", "looks at", "look at", "turned to see", "देख", "निहार", "घूर", "नज़र", "دیکھ", "نگاہ", "نظر", "مڑ کر دیکھا").any { actionText.contains(it) }
         val bounce = if (isSitting) sin(phase) * 2f else sin(phase) * 7f
         val stride = if (isWalking) cos(phase) * 42f else if (isSitting) 0f else cos(phase) * 8f
         val cx = 835f
