@@ -216,7 +216,6 @@ fun StoryMakerScreen() {
         if (matchingVoice != null) engine.voice = matchingVoice
         engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)
         engine.setSpeechRate(voiceSpeed)
-        engine.setSpeechRate(voiceSpeed)
         if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             status = "$language voice phone mein available nahi. TTS voice install karein."
         } else {
