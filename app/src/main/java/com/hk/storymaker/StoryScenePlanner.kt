@@ -26,27 +26,42 @@ internal object StoryScenePlanner {
                 continue
             }
 
-            // Prefer clause boundaries, then fall back to word boundaries so
-            // even a very long sentence without commas becomes safe scene units.
+            // Prefer punctuation boundaries, then words. Split an unusually
+            // long unbroken token too, so no scene can exceed the safe limit.
             val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
             var current = StringBuilder()
+
+            fun flushCurrent() {
+                if (current.isNotEmpty()) {
+                    scenes.add(current.toString().trim())
+                    current = StringBuilder()
+                }
+            }
+
             for (clause in clauses) {
                 val words = clause.split(Regex("\\s+")).filter { it.isNotBlank() }
-                for (word in words) {
+                for (originalWord in words) {
+                    var word = originalWord
+                    while (word.length > MAX_SCENE_CHARS) {
+                        if (current.isNotEmpty()) flushCurrent()
+                        scenes.add(word.take(MAX_SCENE_CHARS))
+                        word = word.drop(MAX_SCENE_CHARS)
+                    }
+
                     val extra = if (current.isEmpty()) word.length else word.length + 1
                     if (current.isNotEmpty() && current.length + extra > MAX_SCENE_CHARS) {
-                        scenes.add(current.toString().trim())
-                        current = StringBuilder()
+                        flushCurrent()
                     }
                     if (current.isNotEmpty()) current.append(' ')
                     current.append(word)
                 }
+                // Keep clause separation readable without creating empty scenes.
                 if (current.isNotEmpty() && current.length < MAX_SCENE_CHARS) {
                     current.append(' ')
                 }
             }
-            if (current.isNotEmpty()) scenes.add(current.toString().trim())
+            flushCurrent()
         }
-        return scenes.filter { it.isNotBlank() }
+        return scenes.map { it.trim() }.filter { it.isNotBlank() }
     }
 }
