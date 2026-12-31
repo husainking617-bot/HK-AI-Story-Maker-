@@ -1,0 +1,37 @@
+package com.hk.storymaker
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StoryScenePlannerTest {
+    @Test
+    fun blankStoryProducesNoScenes() {
+        assertTrue(StoryScenePlanner.split("  \n  ").isEmpty())
+    }
+
+    @Test
+    fun separatesSentencesAndParagraphs() {
+        assertEquals(
+            listOf("पहला दृश्य।", "दूसरा दृश्य!", "तीसरा दृश्य؟"),
+            StoryScenePlanner.split("पहला दृश्य। दूसरा दृश्य!\nतीसरा दृश्य؟")
+        )
+    }
+
+    @Test
+    fun longUnbrokenTextNeverExceedsSceneLimit() {
+        val scenes = StoryScenePlanner.split("अ".repeat(501))
+        assertEquals(3, scenes.size)
+        assertTrue(scenes.all { it.length <= 220 })
+        assertEquals(501, scenes.sumOf { it.length })
+    }
+
+    @Test
+    fun longSentenceSplitsAtSafeWordBoundaries() {
+        val story = (1..80).joinToString(" ") { "lafz$it" }
+        val scenes = StoryScenePlanner.split(story)
+        assertTrue(scenes.size > 1)
+        assertTrue(scenes.all { it.length <= 220 })
+        assertEquals(story, scenes.joinToString(" "))
+    }
+}
