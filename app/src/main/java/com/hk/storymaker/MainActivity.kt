@@ -42,17 +42,17 @@ import kotlin.coroutines.resume
 
 data class StoryScene(val id: Int, val text: String, val image: Uri? = null)
 
-private class SceneCaptionOverlay(
-    private val scenes: List<StoryScene>,
-    private val sceneDurationUs: Long
+private class FixedSceneCaptionOverlay(
+    private val caption: String
 ) : TextOverlay() {
     override fun getText(presentationTimeUs: Long): SpannableString {
-        val index = (presentationTimeUs / sceneDurationUs).toInt().coerceIn(0, scenes.lastIndex)
-        val caption = scenes[index].text.trim().take(180)
-        return SpannableString(caption).apply {
-            setSpan(ForegroundColorSpan(Color.WHITE), 0, length, 0)
-            setSpan(BackgroundColorSpan(Color.argb(190, 0, 0, 0)), 0, length, 0)
-            setSpan(AbsoluteSizeSpan(42), 0, length, 0)
+        val safeCaption = caption.trim().take(180)
+        return SpannableString(safeCaption).apply {
+            if (length > 0) {
+                setSpan(ForegroundColorSpan(Color.WHITE), 0, length, 0)
+                setSpan(BackgroundColorSpan(Color.argb(190, 0, 0, 0)), 0, length, 0)
+                setSpan(AbsoluteSizeSpan(42), 0, length, 0)
+            }
         }
     }
 }
@@ -327,20 +327,22 @@ fun StoryMakerScreen() {
                 else -> 120_000L
             }
             val eachMs = totalMs / chosen.size
-            val captionOverlay = SceneCaptionOverlay(chosen, eachMs * 1000L)
-            val videoEffects = if (captionsEnabled) {
-                Effects(emptyList(), listOf(OverlayEffect(listOf(captionOverlay))))
-            } else {
-                Effects(emptyList(), emptyList())
-            }
             val videoItems = chosen.map { scene ->
                 val mediaItem = MediaItem.Builder()
                     .setUri(scene.image!!)
                     .setImageDurationMs(eachMs)
                     .build()
+                val sceneEffects = if (captionsEnabled) {
+                    Effects(
+                        emptyList(),
+                        listOf(OverlayEffect(listOf(FixedSceneCaptionOverlay(scene.text))))
+                    )
+                } else {
+                    Effects(emptyList(), emptyList())
+                }
                 EditedMediaItem.Builder(mediaItem)
                     .setFrameRate(30)
-                    .setEffects(videoEffects)
+                    .setEffects(sceneEffects)
                     .build()
             }
             val videoSequence = EditedMediaItemSequence(videoItems)
