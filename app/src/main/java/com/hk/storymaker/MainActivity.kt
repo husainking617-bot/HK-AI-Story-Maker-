@@ -604,7 +604,7 @@ fun StoryMakerScreen() {
             val videoItems = mutableListOf<EditedMediaItem>()
             chosen.forEachIndexed { index, scene ->
                 val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                    context, scene.image!!, animationDir, index
+                    context, scene.image!!, animationDir, index, style
                 )
                 var remainingMs = narrationDurationsMs[index]
                 var frameIndex = 0
@@ -750,11 +750,11 @@ fun StoryMakerScreen() {
                 }
                 Text("Visual style", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Cartoon", "Realistic 3D").forEach { item ->
+                    listOf("Cartoon 2D", "Cinematic 3D-look").forEach { item ->
                         FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
                     }
                 }
-                Text("Note: Ye style sirf preference hai. App abhi AI images generate nahi karti; apni photos/images attach karein.", style = MaterialTheme.typography.bodySmall)
+                Text("Note: Cartoon 2D ya cinematic 3D-look animation choose karein. Ye offline drawn animation hai, asli AI 3D model generation nahi.", style = MaterialTheme.typography.bodySmall)
                 Text("Voice", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Male", "Female", "Default").forEach { item ->
@@ -922,7 +922,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Voiceover phone ke installed Android TTS se locally banta hai. Export mein har selected scene image ke upar offline 2D cartoon character ke moving poses sequence hote hain, saath mein captions aur optional music. Ye procedural 2D motion hai; AI-generated 3D character animation nahi.",
+                    "Voiceover phone ke installed Android TTS se locally banta hai. Export mein har selected scene image ke upar selected style ke mutabiq animated character poses sequence hote hain, saath mein captions aur optional music. Ye procedural 2D motion hai; AI-generated 3D character animation nahi.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
