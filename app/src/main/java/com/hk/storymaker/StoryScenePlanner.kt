@@ -5,6 +5,8 @@ package com.hk.storymaker
  * This is deterministic offline text segmentation, not semantic AI understanding.
  */
 internal object StoryScenePlanner {
+    private const val MAX_SCENE_CHARS = 220
+
     fun split(story: String): List<String> {
         val normalized = story
             .replace("\r\n", "\n")
@@ -19,22 +21,31 @@ internal object StoryScenePlanner {
 
         val scenes = mutableListOf<String>()
         for (sentence in raw) {
-            if (sentence.length <= 260) {
+            if (sentence.length <= MAX_SCENE_CHARS) {
                 scenes.add(sentence)
-            } else {
-                // Keep long sentences readable by splitting at natural clause boundaries.
-                val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
-                var current = StringBuilder()
-                for (clause in clauses) {
-                    if (current.isNotEmpty() && current.length + clause.length + 1 > 220) {
+                continue
+            }
+
+            // Prefer clause boundaries, then fall back to word boundaries so
+            // even a very long sentence without commas becomes safe scene units.
+            val clauses = sentence.split(Regex("(?<=[,;،؛])\\s+"))
+            var current = StringBuilder()
+            for (clause in clauses) {
+                val words = clause.split(Regex("\\s+")).filter { it.isNotBlank() }
+                for (word in words) {
+                    val extra = if (current.isEmpty()) word.length else word.length + 1
+                    if (current.isNotEmpty() && current.length + extra > MAX_SCENE_CHARS) {
                         scenes.add(current.toString().trim())
                         current = StringBuilder()
                     }
                     if (current.isNotEmpty()) current.append(' ')
-                    current.append(clause)
+                    current.append(word)
                 }
-                if (current.isNotEmpty()) scenes.add(current.toString().trim())
+                if (current.isNotEmpty() && current.length < MAX_SCENE_CHARS) {
+                    current.append(' ')
+                }
             }
+            if (current.isNotEmpty()) scenes.add(current.toString().trim())
         }
         return scenes.filter { it.isNotBlank() }
     }
