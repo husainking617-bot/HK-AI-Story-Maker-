@@ -615,7 +615,7 @@ fun StoryMakerScreen() {
                         context, scene.text, animationDir, index
                     )
                     val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                        context, sceneVisual, animationDir, index, style
+                        context, sceneVisual, animationDir, index, style, scene.text
                     )
                 var remainingMs = narrationDurationsMs[index]
                 var frameIndex = 0
