@@ -43,6 +43,7 @@ fun StoryMakerScreen() {
     var language by remember { mutableStateOf("Hindi") }
     var style by remember { mutableStateOf("Cartoon") }
     var duration by remember { mutableStateOf("2 minutes") }
+    var voiceGender by remember { mutableStateOf("Male") }
     var nextId by remember { mutableIntStateOf(2) }
     var scenes by remember { mutableStateOf(listOf(StoryScene(1, ""))) }
     var pickingForId by remember { mutableIntStateOf(1) }
@@ -77,7 +78,7 @@ fun StoryMakerScreen() {
             else -> Locale.US
         }
         val available = engine.setLanguage(locale)
-        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
+        // Android TTS engines do not expose a universal gender field. Use a named installed voice when its name identifies the requested gender; otherwise adjust pitch as a fallback.\n        val matchingVoice = engine.voices?.firstOrNull { voice ->\n            val n = voice.name.lowercase(Locale.ROOT)\n            if (voiceGender == "Male") n.contains("male") && !n.contains("female") else if (voiceGender == "Female") n.contains("female") else false\n        }\n        if (matchingVoice != null) engine.voice = matchingVoice\n        engine.setPitch(if (matchingVoice != null || voiceGender == "Default") 1.0f else if (voiceGender == "Male") 0.82f else 1.18f)\n        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) {
             status = "$language voice phone mein available nahi. TTS voice install karein."
         } else {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "hk-story-preview")
@@ -162,7 +163,7 @@ fun StoryMakerScreen() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("H.K AI Story Maker", style = MaterialTheme.typography.headlineMedium)
-                Text("Story studio • Scene editor • Voice preview • MP4 export")
+                Text("Story studio • Auto scenes • Voice selection • MP4 export")
                 Text("Language", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Hindi", "Urdu", "English").forEach { item ->
@@ -175,7 +176,7 @@ fun StoryMakerScreen() {
                         FilterChip(selected = style == item, onClick = { style = item }, label = { Text(item) })
                     }
                 }
-                Text("Target duration", style = MaterialTheme.typography.titleMedium)
+                Text("Voice", style = MaterialTheme.typography.titleMedium)\n                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {\n                    listOf("Male", "Female", "Default").forEach { item ->\n                        FilterChip(selected = voiceGender == item, onClick = { voiceGender = item }, label = { Text(item) })\n                    }\n                }\n                Text("Target duration", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("2 minutes", "3 minutes", "5 minutes").forEach { item ->
                         FilterChip(selected = duration == item, onClick = { duration = item }, label = { Text(item) })
@@ -223,7 +224,7 @@ fun StoryMakerScreen() {
                 }
                 Text(status, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Current export: selected scene images ka ek continuous 2/3/5-minute slideshow MP4. AI image generation, voiceover/music muxing aur animated transitions abhi next development steps hain.",
+                    "Voice preview: selected Male/Female tone (actual gender voice depends on installed Android TTS voices). Auto split story into scenes. MP4 export is a single continuous image slideshow; AI image generation and voice/music embedded in exported MP4 are not included yet.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
