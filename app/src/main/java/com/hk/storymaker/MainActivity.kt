@@ -717,8 +717,9 @@ fun StoryMakerScreen() {
                     val sceneVisual = scene.image ?: AutoSceneIllustrator.render(
                         context, visualSceneText, animationDir, index
                     )
+                    val speechEnvelope = WavSpeechEnvelope.read(narrationFiles[index], frameDurationMs = 100)
                     val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
-                        context, sceneVisual, animationDir, index, style, visualSceneText
+                        context, sceneVisual, animationDir, index, style, visualSceneText, speechEnvelope
                     )
                     val transitionFrames = previousSceneLastFrame?.let { previous ->
                         OfflineCharacterAnimator.blendSceneTransitionFrames(
