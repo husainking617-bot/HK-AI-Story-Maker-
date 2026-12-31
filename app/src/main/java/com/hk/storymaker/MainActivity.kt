@@ -665,6 +665,7 @@ fun StoryMakerScreen() {
             status = "Offline 2D character motion frames bana raha hai..."
             val animationDir = File(context.cacheDir, "hk_animation_${System.currentTimeMillis()}")
             val videoItems = mutableListOf<EditedMediaItem>()
+            var previousSceneLastFrame: Uri? = null
             try {
                 chosen.forEachIndexed { index, scene ->
                     val visualSceneText = SceneDirectorInstruction.visualText(
@@ -676,12 +677,18 @@ fun StoryMakerScreen() {
                     val poseFrames = OfflineCharacterAnimator.renderPoseFrames(
                         context, sceneVisual, animationDir, index, style, visualSceneText
                     )
-                var remainingMs = narrationDurationsMs[index]
-                var frameIndex = 0
-                while (remainingMs > 0) {
-                    val frameDurationMs = minOf(100L, remainingMs)
-                    val mediaItem = MediaItem.Builder()
-                        .setUri(poseFrames[frameIndex % poseFrames.size])
+                    val transitionFrames = previousSceneLastFrame?.let { previous ->
+                        OfflineCharacterAnimator.blendSceneTransitionFrames(
+                            context, previous, poseFrames, animationDir, index
+                        )
+                    } ?: poseFrames
+                    previousSceneLastFrame = poseFrames.lastOrNull()
+                    var remainingMs = narrationDurationsMs[index]
+                    var frameIndex = 0
+                    while (remainingMs > 0) {
+                        val frameDurationMs = minOf(100L, remainingMs)
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(transitionFrames[frameIndex % transitionFrames.size])
                         .setImageDurationMs(frameDurationMs)
                         .build()
                     val sceneEffects = if (captionsEnabled) {
